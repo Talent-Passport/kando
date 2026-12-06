@@ -36,13 +36,17 @@ def canonicalize_job_title(structured_data: dict) -> dict:
 
 
 def normalize_job_posting(text: str) -> dict:
-    """Return the normalized job JSON, or an {"error", "retryable"} dict on failure."""
+    """Return normalized job JSON, or an {"error", "retryable"} dict on failure.
+
+    Raises LLMCreditsError when the OpenRouter account has insufficient funds.
+    """
     if not text or not text.strip():
         return {"error": "O texto da vaga está vazio", "retryable": False}
     result = run_prompt_safe(
         PROMPT_KEY,
         {"job": text},
         missing_prompt_message="Prompt de normalização da vaga não configurado",
+        raise_on_credit_error=True,
     )
     if "error" in result:
         return result

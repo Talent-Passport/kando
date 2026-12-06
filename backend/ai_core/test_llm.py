@@ -15,6 +15,7 @@ from unittest.mock import MagicMock
 
 import httpx2
 import pytest
+from django.urls import reverse
 from openai import (
     OpenAIError,
     AuthenticationError,
@@ -779,6 +780,49 @@ class TestOpenRouterTransport:
         assert result == {"error": "Falha ao chamar o LLM.", "retryable": True}
         assert len(requests) == 1
         assert PromptCallMetadata.objects.get().status == "api_error"
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            ("resumes:resume-list-create", "resume_normalization"),
+            ("jobs:job-posting-list-create", "job_normalization"),
+        ],
+    )
+    def test_upload_reports_unavailable_when_account_credit_is_insufficient(
+        self, auth_client, transport_client, caplog, case
+    ):
+        """Keep the original billing error internal and stop before saving an upload."""
+        url_name, prompt_key = case
+        Prompt.objects.create(prompt_description=prompt_key, prompt_detail="Normalize document")
+        requests, replies = transport_client
+        replies.append(
+            httpx2.Response(
+                402,
+                json={
+                    "error": {
+                        "code": 402,
+                        "message": "This request's maximum cost exceeds your available credits.",
+                        "metadata": {
+                            "limit_source": "openrouter_credits",
+                            "reason": "weight_exceeds_budget",
+                        },
+                    }
+                },
+            )
+        )
+
+        url = reverse(url_name)
+        response = auth_client.post(url, {"source": "text", "raw_text": "x" * 200}, format="json")
+
+        assert response.status_code == 503
+        assert response.json() == {"detail": "A análise está temporariamente indisponível."}
+        assert auth_client.get(url).json() == []
+        assert len(requests) == 1
+        assert "Saldo insuficiente no OpenRouter" in caplog.text
+        assert "weight_exceeds_budget" in caplog.text
+        call = PromptCallMetadata.objects.get(prompt_description=prompt_key)
+        assert call.status == PromptCallMetadata.Status.CONFIG_ERROR
+        assert "openrouter_credits" in call.error_message
 
     @pytest.mark.parametrize("location", ["top_without_choices", "top_with_content", "choice"])
     @pytest.mark.parametrize(

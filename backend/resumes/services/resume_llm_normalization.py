@@ -41,6 +41,7 @@ def normalize_resume(text: str) -> dict:
 
     On success, technical_experience_years and calculated_seniority are
     computed in Python and added to the returned data.
+    Raises LLMCreditsError when the OpenRouter account has insufficient funds.
     """
     if not text or not text.strip():
         return {"error": "O texto do currículo está vazio", "retryable": False}
@@ -49,6 +50,7 @@ def normalize_resume(text: str) -> dict:
         PROMPT_KEY,
         {"resume": text},
         missing_prompt_message="Prompt de normalização do currículo não configurado",
+        raise_on_credit_error=True,
     )
     if isinstance(structured_data, dict) and "error" in structured_data:
         return structured_data

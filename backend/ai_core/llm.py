@@ -50,6 +50,10 @@ class LLMConfigurationError(OpenAIError):
     """Local AI configuration is missing and requires an operator to fix it."""
 
 
+class LLMCreditsError(OpenAIError):
+    """OpenRouter rejected the request because of insufficient account credits."""
+
+
 def load_api_keys() -> list[str | None]:
     """Return the configured OpenRouter API keys, in fallback order.
 
@@ -91,6 +95,12 @@ MODEL = os.environ.get("OPENROUTER_MODEL", "").strip()
 PROVIDERS = load_providers()
 
 
+def _openrouter_error_metadata(exc: APIStatusError) -> dict:
+    """Read provider routing and budget metadata from an SDK exception."""
+    metadata = exc.body.get("metadata") if isinstance(exc.body, dict) else None
+    return metadata if isinstance(metadata, dict) else {}
+
+
 def is_configuration_error(exc: APIStatusError | LLMConfigurationError) -> bool:
     """Distinguish permanent configuration/credit errors from transient failures."""
     if isinstance(
@@ -106,13 +116,11 @@ def is_configuration_error(exc: APIStatusError | LLMConfigurationError) -> bool:
         return True
     if exc.status_code != 402:
         return False
-    body = exc.body if isinstance(exc.body, dict) else {}
-    metadata = body.get("metadata") or {}
     # A temporary reservation of credits is retryable; adding credits is not needed.
-    return not (
-        isinstance(metadata, dict)
-        and metadata.get("limit_source") == "openrouter_in_flight_budget"
-    ) and "retry-after" not in exc.response.headers
+    return (
+        _openrouter_error_metadata(exc).get("limit_source") != "openrouter_in_flight_budget"
+        and "retry-after" not in exc.response.headers
+    )
 
 
 def _create_completion(client: OpenAI, request_kwargs: dict):
@@ -341,16 +349,20 @@ def run_prompt(
 
 
 def run_prompt_safe(
-    prompt_key: str, variables: dict, *, missing_prompt_message: str, timeout: int | None = None
+    prompt_key: str,
+    variables: dict,
+    *,
+    missing_prompt_message: str,
+    timeout: int | None = None,
+    raise_on_credit_error: bool = False,
 ) -> dict:
     """Run run_prompt, degrading any failure to an {"error", "retryable"} dict.
 
     ``missing_prompt_message`` is returned when the prompt is not configured.
     Auth/permission/bad-request/not-found and insufficient-credit errors are
     non-retryable config issues; transient budget, rate limit and other call
-    errors are retryable. This is the service-boundary entry point:
-    callers never see the LLM exception, so a
-    failed call cannot break the surrounding request.
+    errors are retryable. Callers can opt into an LLMCreditsError when they
+    need to report the service as unavailable instead of saving a failed result.
     """
     try:
         return run_prompt(prompt_key, variables, timeout=timeout)
@@ -364,14 +376,27 @@ def run_prompt_safe(
             "retryable": True,
         }
     except (APIStatusError, LLMConfigurationError) as exc:
-        config_error = is_configuration_error(exc)
-        return {
-            "error": (
-                "Falha de configuração ao chamar o LLM."
-                if config_error
-                else "Falha ao chamar o LLM."
-            ),
-            "retryable": not config_error,
-        }
+        metadata = {}
+        if isinstance(exc, APIStatusError) and exc.status_code == 402:
+            metadata = _openrouter_error_metadata(exc)
+        if metadata.get("limit_source") == "openrouter_credits":
+            logger.error(
+                "Saldo insuficiente no OpenRouter (HTTP 402): prompt=%s model=%s reason=%s",
+                prompt_key,
+                MODEL,
+                metadata.get("reason"),
+            )
+            public_message = "A análise está temporariamente indisponível."
+            if raise_on_credit_error:
+                raise LLMCreditsError(public_message) from exc
+            retryable = False
+        else:
+            retryable = not is_configuration_error(exc)
+            public_message = (
+                "Falha ao chamar o LLM."
+                if retryable
+                else "Falha de configuração ao chamar o LLM."
+            )
+        return {"error": public_message, "retryable": retryable}
     except Exception:  # pylint: disable=broad-exception-caught
         return {"error": "Falha ao chamar o LLM.", "retryable": True}

@@ -11,6 +11,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from ai_core.llm import LLMCreditsError
+
 from .models import JobPostingSubmission, JobPostingNormalization
 from .serializers import JobPostingSerializer, validate_job_text
 from .services.job_llm_normalization import normalize_job_posting
@@ -29,8 +31,8 @@ class JobPostingListCreateView(APIView):
     extracted before the posting is normalized by the LLM. The posting and
     its normalization result are then saved in a single database transaction.
 
-    If the LLM call fails, the posting is still saved and its normalization
-    record is created with ``success=False`` and the corresponding error.
+    Insufficient credits make the service unavailable. Other LLM failures
+    are saved in a normalization record with ``success=False``.
     """
 
     permission_classes = [IsAuthenticated]
@@ -58,9 +60,8 @@ class JobPostingListCreateView(APIView):
         PDF submissions are first converted to text, then checked against
         the same length limits enforced for direct text submissions.
 
-        A PDF extraction error or a length violation produces a 400
-        response, while an LLM error is stored in a failed normalization
-        record without preventing the creation of the job posting.
+        PDF extraction and length errors return 400. Insufficient credits
+        return 503. Other LLM errors are saved as failed normalizations.
         """
         serializer = JobPostingSerializer(
             data=request.data,
@@ -90,15 +91,17 @@ class JobPostingListCreateView(APIView):
 
         validated_data["submitted_by"] = request.user
 
-        normalization_result = normalize_job_posting(
-            validated_data["raw_text"]
-        )
+        try:
+            normalization_result = normalize_job_posting(validated_data["raw_text"])
+        except LLMCreditsError as exc:
+            return Response(
+                {"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE
+            )
 
         # Content-type gate: when the LLM identifies the text as not a job
         # posting (for example a resume pasted into the job field), reject with
         # 400 and do not persist, so mismatched documents never enter the
-        # database. Only an explicit ``True`` rejects; an absent field or a
-        # technical error falls through unchanged.
+        # database. Only an explicit ``True`` rejects in this check.
         if normalization_result.get("invalid_input") is True:
             reason = normalization_result.get("invalid_input_reason")
             return Response(
