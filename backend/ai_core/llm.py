@@ -244,7 +244,12 @@ def create_completion(request_kwargs: dict):
 
 
 def run_prompt(
-    prompt_key: str, variables: dict, *, timeout: int | None = None, temperature: float = 0.2
+    prompt_key: str,
+    variables: dict,
+    *,
+    timeout: int | None = None,
+    # temperature: float = 0.2,
+    temperature: float | None = None,
 ) -> dict:
     """Run the active prompt for prompt_key with variables and return parsed JSON.
 
@@ -277,10 +282,13 @@ def run_prompt(
         request_kwargs = {
             "model": MODEL,
             "messages": [{"role": "user", "content": formatted_prompt}],
-            "temperature": temperature,
+            # "temperature": temperature,
             "response_format": {"type": "json_object"},
             "extra_body": {"provider": provider_preferences},
         }
+        # Omit temperature unless requested so strict routing can use models that lack it.
+        if temperature is not None:
+            request_kwargs["temperature"] = temperature
         if timeout is not None:
             request_kwargs["timeout"] = timeout
         response = create_completion(request_kwargs)

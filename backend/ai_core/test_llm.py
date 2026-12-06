@@ -654,7 +654,7 @@ class TestOpenRouterTransport:
         assert json.loads(request.content) == {
             "model": llm.MODEL,
             "messages": [{"role": "user", "content": "hello x"}],
-            "temperature": 0.2,
+            #"temperature": 0.2,
             "response_format": {"type": "json_object"},
             "provider": {
                 "require_parameters": True,
