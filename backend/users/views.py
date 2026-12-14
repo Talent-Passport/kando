@@ -4,18 +4,43 @@ Defines the authentication (login) view and the CRUD views for the User model
 (list, retrieve, create, update, delete).
 """
 
+import logging
+
 from django.contrib.auth import authenticate
 from django.http import Http404
 from rest_framework import generics, status
 from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from .auth_email import auth_frontend_url, send_email_verification
 from .models import User
 from .permissions import IsSelfOrAdmin
 from .serializers import UserSerializer, LoginSerializer
+
+logger = logging.getLogger(__name__)
+
+
+def login_response(user):
+    """Issue Kando JWTs for a user whose credentials have been verified."""
+    if user.email_verification_pending:
+        return Response(
+            {"code": "email_verification_required", "detail": "Confirme seu e-mail para entrar."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    refresh = RefreshToken.for_user(user)
+    return Response(
+        {
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+            "user_id": str(user.id),
+            "email": user.email,
+        },
+        status=status.HTTP_200_OK,
+    )
 
 
 class UserNotFoundMixin:
@@ -53,17 +78,7 @@ class LoginView(APIView):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
-        refresh = RefreshToken.for_user(user)
-
-        return Response(
-            {
-                "access": str(refresh.access_token),
-                "refresh": str(refresh),
-                "user_id": str(user.id),
-                "email": user.email,
-            },
-            status=status.HTTP_200_OK,
-        )
+        return login_response(user)
 
 
 class UserListView(generics.ListAPIView):
@@ -88,6 +103,16 @@ class UserCreateView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = UserSerializer
     permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "signup"
+
+    def perform_create(self, serializer):
+        """Create a pending account and send its confirmation link."""
+        user = serializer.save(email_verification_pending=True)
+        if frontend_url := auth_frontend_url():
+            send_email_verification(user, frontend_url)
+        else:
+            logger.error("Cannot send signup confirmation: FRONTEND_URL is invalid or missing")
 
 
 class UserUpdateView(UserNotFoundMixin, generics.UpdateAPIView):

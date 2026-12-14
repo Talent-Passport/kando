@@ -1,8 +1,6 @@
 """Models for the users app.
 
-Defines the custom User model used for authentication, supporting both locally
-created users (e.g. via createsuperuser) and users authenticated through
-Supabase Auth.
+Defines the custom User model and identifiers for external identity providers.
 """
 
 import uuid
@@ -28,6 +26,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     # Links the local record to a user authenticated via Supabase Auth. Null for
     # users that only exist locally (e.g. created via createsuperuser).
     supabase_uid = models.UUIDField(unique=True, null=True, blank=True)
+    google_sub = models.CharField(max_length=255, unique=True, null=True, blank=True)
+    # Only new public password signups require explicit mailbox verification.
+    email_verification_pending = models.BooleanField(default=False)
 
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)

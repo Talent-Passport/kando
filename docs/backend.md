@@ -54,7 +54,7 @@ temporário.
 
 ## Autenticação
 
-O backend usa JWT. Salvo cadastro e login, as rotas exigem autenticação.
+O backend usa JWT. Envie o access token nas rotas protegidas.
 
 ```http
 Authorization: Bearer <access_token>
@@ -67,8 +67,107 @@ Rotas públicas:
 
 | Método | Rota | Finalidade |
 |---|---|---|
-| `POST` | `/api/users/create/` | Cadastro |
+| `POST` | `/api/users/create/` | Cria um cadastro por senha pendente de confirmação e envia o link por e-mail. |
 | `POST` | `/api/login/` | Retorna access token, refresh token e `user_id` |
+| `POST` | `/api/auth/google/` | Recebe `{ "credential": "<Google ID token>" }`. Retorna `200` com `access`, `refresh`, `user_id` e `email`, no mesmo formato de `/api/login/`. |
+| `POST` | `/api/email-verification/request/` | Recebe `{ "email": "usuario@example.com" }`. Retorna a mesma resposta `200` para endereços válidos, com ou sem cadastro pendente. |
+| `POST` | `/api/email-verification/confirm/` | Recebe `{ "uid": "...", "token": "...", "password": "..." }`. Retorna `204` após validar o link e a senha do cadastro. |
+| `POST` | `/api/password-reset/request/` | Recebe `{ "email": "usuario@example.com" }`. Para um e-mail bem formado, responde `200` com a mesma mensagem para contas elegíveis e desconhecidas. |
+| `POST` | `/api/password-reset/confirm/` | Recebe `{ "uid": "...", "token": "...", "password": "..." }`. Retorna `204` em caso de sucesso e `400` para link inválido, expirado ou senha rejeitada. |
+
+### Confirmação de e-mail no cadastro por senha
+
+O cadastro continua retornando `201`. A tela deve exibir **Confira seu e-mail**
+e oferecer **Reenviar link**, em vez de tentar entrar logo após o cadastro. Até
+a confirmação, `/api/login/` responde `403` com `code: "email_verification_required"`
+quando a senha está correta. Credenciais incorretas continuam retornando `401`.
+
+O link aponta para `<FRONTEND_URL>/verify-email/<uid>/<token>` e expira em uma hora.
+A tela deve pedir a senha escolhida no cadastro e enviar os três valores para a
+API. Após o `204`, exiba **E-mail confirmado. Entre para continuar.** e leve a
+pessoa ao login. A confirmação não emite tokens de sessão. O link é de uso
+único. Se a pessoa não souber a senha, a redefinição por e-mail confirma a conta
+pendente somente depois de salvar uma nova senha.
+
+A exigência vale para novos cadastros públicos com senha. Contas já cadastradas
+e contas criadas pelo Google continuam com o fluxo de login anterior. O envio
+usa as mesmas configurações de `FRONTEND_URL` e de e-mail da redefinição de senha.
+Para testar o backend antes da tela existir, copie `uid` e `token` do link
+impresso no terminal do Django e envie-os na requisição de confirmação.
+
+### Login com Google e redefinição de senha
+
+Os endpoints de autenticação recebem JSON. O login com Google usa o ID token recebido
+no callback do Google Identity Services. O frontend usa `access` como Bearer
+token nas rotas protegidas. Em caso de credencial inválida, a API retorna `401`.
+Se o e-mail pertencer a uma conta já cadastrada sem esse vínculo, retorna `409`
+com `code: "google_email_conflict"`. Nesse caso, oriente o usuário a entrar pelo
+método que já utilizava.
+
+Somente contas ativas com senha local recebem o e-mail. O link aponta para
+`<FRONTEND_URL>/reset-password/<uid>/<token>` e expira em uma hora. A página envia
+os dois valores da URL junto com a nova senha. A alteração invalida o link.
+Contas criadas pelo Google recuperam o acesso pela própria conta Google.
+
+Antes de iniciar o backend atualizado, instale as dependências. No ambiente com
+o histórico de migrations do banco, gere e aplique a migration de `users`.
+
+```bash
+cd backend
+pip install -r requirements.txt
+python manage.py makemigrations users
+python manage.py migrate
+```
+
+Defina `GOOGLE_CLIENT_ID` com o ID OAuth do tipo **Web application** usado
+pelo frontend e inclua a origem do frontend nas origens JavaScript autorizadas
+no Google e em `DJANGO_CORS_ALLOWED_ORIGINS` no Django.
+
+Defina `FRONTEND_URL` com a URL do frontend, usando HTTPS em produção. Com
+`DJANGO_DEBUG=True`, o padrão é `http://localhost:5173` e os e-mails aparecem no
+terminal do Django. O envio aceita HTTP apenas em desenvolvimento, para endereços
+locais como `localhost`. Em produção, configure `DEFAULT_FROM_EMAIL`, `EMAIL_HOST`,
+`EMAIL_PORT`, `EMAIL_HOST_USER` e `EMAIL_HOST_PASSWORD` para o SMTP. O padrão é
+porta 587 com STARTTLS (`EMAIL_USE_TLS=True`). Para TLS implícito, configure a
+porta do provedor, `EMAIL_USE_TLS=False` e `EMAIL_USE_SSL=True`.
+
+#### Mensagens para as telas de autenticação
+
+Associe as ações ao status e ao campo retornado pela API. Para o conflito do
+Google, use o código `google_email_conflict`. Mostre os erros de campo junto ao
+campo correspondente e mantenha as opções de login disponíveis quando houver falhas.
+
+| Situação | Mensagem ou ação na tela |
+|---|---|
+| A pessoa cancela o seletor do Google | Volte ao formulário sem exibir um alerta, quando o cancelamento for detectado. Deixe o botão disponível para outra tentativa. |
+| O navegador bloqueia a janela do Google | “Permita pop-ups para entrar com o Google ou use outra opção para entrar.” Mostre essa mensagem quando o bloqueio for identificado. |
+| Falha de rede, carregamento ou resposta inesperada ao entrar | “Não foi possível entrar agora. Tente novamente.” Preserve o formulário e permita uma nova tentativa. |
+| Google retorna `400` ou `401` | “Não foi possível entrar com o Google. Tente novamente.” Peça uma nova tentativa pelo botão do Google. |
+| Google retorna `409` | “Já existe uma conta com esse e-mail. Entre pelo método que você já usa.” Ofereça acesso ao formulário de login. |
+| Google retorna `503` | “O login com Google está indisponível no momento. Tente mais tarde.” Mantenha o login com e-mail disponível. |
+| A API retorna `429` | “Muitas tentativas em pouco tempo. Aguarde um pouco e tente novamente.” Use `Retry-After`, quando disponível, para reabilitar a ação. |
+| Pedido de redefinição retorna `200` | “Se for possível redefinir a senha dessa conta, você receberá um link por e-mail.” Use esse texto para qualquer endereço aceito. |
+| Pedido de redefinição falha por rede ou indisponibilidade | “Não foi possível solicitar um link agora. Tente novamente.” Mantenha o e-mail no formulário. |
+| O link de redefinição é recusado | “Este link é inválido ou expirou. Solicite um novo link.” Ofereça a ação **Solicitar novo link**. Para erros em `password`, mostre a orientação de validação perto do campo de senha. |
+| Redefinição concluída (`204`) | “Senha redefinida. Entre com sua nova senha.” Ofereça a ação **Entrar**. |
+
+O `200` no pedido de redefinição confirma o recebimento do pedido. Falhas de
+envio ficam no log do backend, que deve ser monitorado para detectar problemas
+no serviço de e-mail. O frontend precisa tratar as falhas que ocorrem antes de
+o navegador receber o callback do Google.
+
+#### Proteções da autenticação
+
+As respostas de login com Google e redefinição de senha usam `Cache-Control: no-store`.
+O backend limita o envio de links a um por conta a cada minuto e mantém a mesma
+resposta para pedidos repetidos. Para compartilhar os limites entre processos ou
+instâncias, configure um cache compartilhado. Em produção, complemente os limites
+do Django REST Framework com limites no proxy de entrada.
+
+Na página de redefinição, configure `Referrer-Policy: no-referrer` e mantenha a URL
+com o token fora das ferramentas de analytics. A troca de senha invalida os links
+de redefinição anteriores, mas os JWTs de acesso já emitidos podem continuar
+válidos até expirar.
 
 ## Configuração
 
@@ -193,11 +292,12 @@ Pré-requisitos para gerar um Passport: currículo e vaga normalizados, matching
 
 ## Migrations
 
-As migrations são gitignoradas (`**/migrations/` no `.gitignore`) — cada ambiente precisa
-gerá-las localmente (`python manage.py makemigrations`) antes de rodar `migrate` pela
-primeira vez. Apenas 4 arquivos `__init__.py` de migrations (`jobs`, `resumes`, `users`,
-`passports`) ficaram rastreados no git; `matching`, `assessments` e `ai_core` não têm
-nada rastreado.
+Os arquivos gerados de migration são ignorados pelo Git. Para um banco novo,
+rode `python manage.py makemigrations` antes de `python manage.py migrate`. Para
+atualizar um banco existente, mantenha os arquivos de migration já aplicados e
+gere a próxima migration a partir desse histórico. Recriar uma migration inicial
+em um checkout limpo pode deixar de aplicar a nova coluna `google_sub` se o banco
+já tiver registrado essa migration como aplicada.
 
 ## Estado do código
 

@@ -184,3 +184,50 @@ class LoginSerializer(serializers.Serializer):  # pylint: disable=abstract-metho
 
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+
+class GoogleLoginSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    """Accept the Google Identity Services ID token."""
+
+    credential = serializers.CharField(write_only=True, max_length=8192)
+
+
+class EmailLinkRequestSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    """Accept the destination address for a recovery or confirmation link."""
+
+    email = serializers.EmailField(
+        max_length=254,
+        error_messages={
+            "required": "Digite seu e-mail.",
+            "blank": "Digite seu e-mail.",
+            "invalid": "Digite um endereço de e-mail válido.",
+        },
+    )
+
+
+class EmailLinkSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    """Accept the user identifier and token included in the email."""
+
+    uid = serializers.CharField(max_length=64)
+    token = serializers.CharField(write_only=True, max_length=128)
+
+
+class PasswordResetConfirmSerializer(EmailLinkSerializer):
+    """Accept the reset link values and the replacement password."""
+
+    password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+        error_messages={"required": "Digite uma nova senha.", "blank": "Digite uma nova senha."},
+    )
+
+
+class EmailVerificationConfirmSerializer(EmailLinkSerializer):
+    """Accept the confirmation link and the password chosen at signup."""
+
+    password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+        max_length=100,
+        error_messages={"required": "Digite sua senha.", "blank": "Digite sua senha."},
+    )

@@ -572,6 +572,8 @@ def test_registration_and_login_work_without_openrouter_credentials():
         DJANGO_SECRET_KEY="isolated-missing-key-regression-secret-long-enough",
         DJANGO_ALLOWED_HOSTS="testserver",
         DATABASE_ENGINE="sqlite",
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+        FRONTEND_URL="https://kando.example.invalid",
         PYTHONDONTWRITEBYTECODE="1",
     )
     script = dedent(
@@ -584,6 +586,7 @@ def test_registration_and_login_work_without_openrouter_credentials():
             django.setup()
 
         from django.conf import settings
+        from django.core import mail
         from django.core.management import call_command
         from django.test import Client
 
@@ -599,6 +602,17 @@ def test_registration_and_login_work_without_openrouter_credentials():
         signup = client.post(
             "/api/users/create/", json.dumps(credentials), content_type="application/json"
         )
+        pending_login = client.post(
+            "/api/login/", json.dumps(credentials), content_type="application/json"
+        )
+        prefix = f"{settings.FRONTEND_URL}/verify-email/"
+        link = next(line for line in mail.outbox[0].body.splitlines() if line.startswith(prefix))
+        uid, token = link.removeprefix(prefix).split("/")
+        confirm = client.post(
+            "/api/email-verification/confirm/",
+            json.dumps({"uid": uid, "token": token, "password": credentials["password"]}),
+            content_type="application/json",
+        )
         login = client.post(
             "/api/login/", json.dumps(credentials), content_type="application/json"
         )
@@ -606,6 +620,8 @@ def test_registration_and_login_work_without_openrouter_credentials():
         print(json.dumps({
             "health": health.status_code,
             "signup": signup.status_code,
+            "pending_login": pending_login.status_code,
+            "confirm": confirm.status_code,
             "login": login.status_code,
             "clients_initialized": bool(llm.clients),
         }))
@@ -625,6 +641,8 @@ def test_registration_and_login_work_without_openrouter_credentials():
     assert json.loads(result.stdout) == {
         "health": 200,
         "signup": 201,
+        "pending_login": 403,
+        "confirm": 204,
         "login": 200,
         "clients_initialized": False,
     }
