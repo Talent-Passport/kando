@@ -5,7 +5,7 @@
   width: 100%;
   padding: 0 40px;
   display: grid;
-  grid-template-columns: 100px minmax(0, 1fr) 100px;
+  grid-template-columns: 100px minmax(0, 1fr) minmax(100px, auto);
   align-items: center;
   right: 0;
   margin: 0;
@@ -54,9 +54,33 @@
   font-weight: bold;
 }
 
-.header__logoff-button {
+.header__actions {
   grid-column: 3;
   justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header__admin-link {
+  box-sizing: border-box;
+  height: 25px;
+  padding: 0 10px;
+  border: 2px solid transparent;
+  border-radius: 5px;
+  color: white;
+  font-size: 12px;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+}
+
+.header__admin-link:hover,
+.header__admin-link--active {
+  border-color: #dadce0;
+}
+
+.header__logoff-button {
   width: 100px;
   height: 25px;
   background-color: transparent;
@@ -184,6 +208,11 @@
   .header__link--active {
     border-bottom-width: 0;
     color: #dadce0;
+  }
+
+  .header__admin-link {
+    height: 40px;
+    border: 0;
   }
 
   .header__logoff-button {

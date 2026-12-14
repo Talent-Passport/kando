@@ -55,6 +55,30 @@ frontend/src/
 
 As rotas de produto usam `ProtectedRoute` e exigem sessão ativa.
 
+## Painel de administração
+
+O painel fica em `/admin` e só abre para contas com `is_staff`. O `AdminRoute` consulta
+`GET /users/<user_id>/` (hook `useCurrentUser`) e mostra um aviso para quem não é staff.
+O backend confere `is_staff` de novo em cada endpoint de admin. Para quem é staff, o
+`Header` mostra um link "Admin" ao lado do botão Sair.
+
+O painel usa componentes do Mantine (`AppShell`, `Table`, `Modal` etc.) em vez do CSS
+próprio das outras telas. As seções ficam registradas em `pages/admin/adminSections.js`:
+as rotas `/admin/<path>`, o menu lateral e os cards da página inicial do painel saem dessa
+lista. Para criar uma seção nova, crie a página em `pages/admin/<seção>/` e acrescente um
+item com `path`, `label`, `description`, `icon`, `Component` e, se precisar, `children`.
+
+| Rota | Tela | Finalidade |
+|---|---|---|
+| `/admin` | AdminHome | Cards das seções |
+| `/admin/prompts` | PromptList | Lista dos prompts, com versão ativa e variáveis |
+| `/admin/prompts/:key` | PromptEditor | Edição, histórico, diff e restauração de versões |
+
+Na edição de prompts, cada publicação cria uma versão nova e a anterior fica no histórico.
+Restaurar uma versão antiga publica o texto dela como versão nova. A tela bloqueia a
+publicação quando falta uma variável que o código preenche (`utils/promptPlaceholders.js`
+segue as mesmas regras do `string.Template` do backend).
+
 ## Autenticação e sessão
 
 Após login ou cadastro, o frontend armazena:

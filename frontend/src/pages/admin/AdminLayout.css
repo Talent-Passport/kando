@@ -1,0 +1,11 @@
+/* index.css centers and bolds everything inside #root (text-align, flex
+   align-items, font-weight 600). The admin panel undoes that here, scoped to
+   the shell, so Mantine components render with their own defaults. */
+.admin-shell {
+  align-self: stretch;
+  width: 100%;
+  text-align: left;
+  font-weight: 400;
+  background-color: var(--mantine-color-gray-0);
+  min-height: 100svh;
+}

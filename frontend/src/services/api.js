@@ -2,7 +2,9 @@ import axios from "axios";
 
 // This same axios.create + Bearer-token interceptor pattern is duplicated
 // (not shared) in simulationService.js and talentPassportService.js.
-const apiClient = axios.create({
+// Exported so newer services (e.g. adminService.js) reuse it instead of
+// adding another copy.
+export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
 });
 

@@ -129,6 +129,27 @@ não há inconsistência entre o que o código pede e o que é populado no banco
 > não é necessariamente a versão vigente — vale confirmar consultando o banco quando isso
 > for relevante para uma investigação.
 
+### Edição pelo painel de administração
+
+Contas com `is_staff` editam os prompts em `/admin/prompts` no frontend (detalhes em
+[Painel de administração](frontend.md#painel-de-administração)). A publicação vale na hora:
+`run_prompt` lê o prompt ativo a cada chamada, sem cache. Com o backend ligado ao
+Supabase, isso inclui produção.
+
+O painel usa `ai_core/prompt_catalog.py`, que dá a cada `PROMPT_KEY` um nome legível e a
+lista de variáveis que o serviço preenche. O backend recusa (400) uma versão sem alguma
+dessas variáveis. Sem a trava, o `safe_substitute` mandaria o `$variavel` literal para a IA.
+Endpoints usados:
+
+- `GET /api/prompts/catalog/`: resumo por prompt (versão ativa, número de versões,
+  variáveis), sem os textos.
+- `GET /api/prompts/?prompt_description=<chave>`: histórico de um prompt.
+- `POST /api/prompts/create/`: publica uma versão nova (também usado para restaurar).
+
+> **Mantenha o catálogo em dia.** Ao mudar o `PROMPT_KEY` de um serviço ou as variáveis
+> que ele passa para `run_prompt_safe`, atualize `prompt_catalog.py`. Um teste confere que
+> todo `PROMPT_KEY` está no catálogo; as variáveis não são conferidas automaticamente.
+
 ## Operação da camada de IA
 
 A camada de IA usa a API do OpenRouter em `https://openrouter.ai/api/v1`, por

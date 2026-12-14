@@ -1,0 +1,78 @@
+.prompt-diff {
+  max-height: 55vh;
+  overflow: auto;
+  border: 1px solid var(--mantine-color-gray-3);
+  border-radius: var(--mantine-radius-sm);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  background-color: white;
+}
+
+.prompt-diff__line {
+  display: flex;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.prompt-diff__line--added {
+  background-color: var(--mantine-color-green-0);
+  color: var(--mantine-color-green-9);
+}
+
+.prompt-diff__line--removed {
+  background-color: var(--mantine-color-red-0);
+  color: var(--mantine-color-red-9);
+}
+
+.prompt-diff__sign {
+  flex: 0 0 24px;
+  text-align: center;
+  user-select: none;
+  color: var(--mantine-color-gray-6);
+}
+
+.prompt-diff__line--added .prompt-diff__sign {
+  color: var(--mantine-color-green-8);
+}
+
+.prompt-diff__line--removed .prompt-diff__sign {
+  color: var(--mantine-color-red-8);
+}
+
+.prompt-diff__text {
+  flex: 1;
+  padding-right: 8px;
+}
+
+.prompt-diff__collapsed {
+  padding: 2px 24px;
+  background-color: var(--mantine-color-gray-0);
+  color: var(--mantine-color-gray-6);
+  font-style: italic;
+}
+
+.prompt-text {
+  max-height: 55vh;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--mantine-color-gray-3);
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-gray-0);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.prompt-history__item {
+  display: block;
+  width: 100%;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.prompt-history__item:hover {
+  background-color: var(--mantine-color-gray-0);
+}

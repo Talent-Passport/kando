@@ -4,6 +4,7 @@ import { useLocation, useNavigate, Link } from "react-router-dom";
 import logo from "../../assets/logo.svg";
 import logoffIcon from "../../assets/logoff-icon.svg";
 import { listMatches } from "../../services/api";
+import useCurrentUser from "../../hooks/useCurrentUser";
 import SimulationGateModal from "./SimulationGateModal";
 
 // Global nav, rendered at the top of every authenticated page.
@@ -16,12 +17,14 @@ import SimulationGateModal from "./SimulationGateModal";
 // The "Simulado" link is intercepted (via SimulationGateModal) once a
 // simulation is already completed, since redoing it requires a fresh
 // resume/job comparison rather than just clicking the link again.
+// Staff users (is_staff) also get an "Admin" link to the admin panel.
 const SIMULATION_COMPLETED_KEY = "kando_simulation_completed";
 const MATCH_COMPLETED_KEY = "kando_has_match";
 
 export default function Header({ menuActive }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { isStaff } = useCurrentUser();
   const [hasCompletedMatch, setHasCompletedMatch] = useState(
     () => localStorage.getItem(MATCH_COMPLETED_KEY) === "true",
   );
@@ -179,10 +182,20 @@ export default function Header({ menuActive }) {
           </Link>
         </nav>
       )}
-      <button className="header__logoff-button" type="button" onClick={handleLogout}>
-        <img className="header__logoff-icon" src={logoffIcon} alt="" />
-        Sair
-      </button>
+      <div className="header__actions">
+        {isStaff && (
+          <Link
+            to="/admin"
+            className={`header__admin-link ${pathname.startsWith("/admin") ? "header__admin-link--active" : ""}`}
+          >
+            Admin
+          </Link>
+        )}
+        <button className="header__logoff-button" type="button" onClick={handleLogout}>
+          <img className="header__logoff-icon" src={logoffIcon} alt="" />
+          Sair
+        </button>
+      </div>
       <SimulationGateModal
         openModal={showSimulationGateModal}
         closeModal={() => setShowSimulationGateModal(false)}
