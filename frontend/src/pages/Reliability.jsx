@@ -10,7 +10,7 @@ import {
   startQuestions,
 } from "../utils/uploadTracker";
 import { submitReadinessSelfAssessment } from "../services/talentPassportService";
-import { Toaster, toast } from "react-hot-toast";
+import { toast } from "react-hot-toast";
 import { extractErrorMessage } from "../utils/errors";
 
 function getUploadError(result, fallback) {
@@ -94,21 +94,6 @@ export default function Reliability() {
 
   return (
     <>
-      <Toaster
-        position="top-right"
-        containerStyle={{
-          top: 64,
-          left: 12,
-          right: 12,
-          zIndex: 11000,
-        }}
-        toastOptions={{
-          style: {
-            maxWidth: "min(420px, calc(100vw - 24px))",
-            overflowWrap: "anywhere",
-          },
-        }}
-      />
       <Header />
       <div className="rely">
         <h1 className="rely__title">Compare suas habilidades</h1>

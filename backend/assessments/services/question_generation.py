@@ -59,7 +59,11 @@ def generate_assessment(resume_structured_data: dict, job_structured_data: dict)
         return result
 
     canonical = canonicalize_json(result)
-    if not isinstance(canonical, dict) or not isinstance(canonical.get("blocks"), list):
+    blocks = canonical.get("blocks") if isinstance(canonical, dict) else None
+    if not isinstance(blocks, list) or not all(
+        isinstance(block, dict) and isinstance(block.get("questions"), list)
+        for block in blocks
+    ):
         return {
             "error": "O LLM retornou a avaliação em formato inesperado",
             "retryable": True,

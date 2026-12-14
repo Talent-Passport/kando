@@ -1,0 +1,129 @@
+.bug-report {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: relative;
+  text-align: left;
+}
+
+.bug-report__close-button {
+  position: absolute;
+  right: -10px;
+  top: -10px;
+  border: none;
+  background-color: transparent;
+  color: var(--text-h);
+  cursor: pointer;
+}
+
+.bug-report__title {
+  color: var(--text-h);
+  font-weight: bold;
+  margin: 0 0 12px;
+}
+
+.bug-report__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-h);
+  margin-top: 12px;
+}
+
+.bug-report__input,
+.bug-report__textarea {
+  font: inherit;
+  font-size: 15px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+  resize: vertical;
+}
+
+.bug-report__input:focus,
+.bug-report__textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.bug-report__input--error {
+  border-color: #e53935;
+}
+
+.bug-report__error {
+  color: #e53935;
+  font-size: 12px;
+  margin: 2px 0 0;
+}
+
+.bug-report__dropzone {
+  box-sizing: border-box;
+  padding: 20px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    outline-offset 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.bug-report__dropzone--on-drag {
+  border-color: var(--accent);
+  outline: 3px dashed var(--accent-border);
+  outline-offset: -8px;
+}
+
+.bug-report__dropzone-text {
+  color: var(--text);
+  font-size: 13px;
+  text-align: center;
+  margin: 0;
+}
+
+.bug-report__preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.bug-report__preview-image {
+  max-width: 100%;
+  max-height: 160px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.bug-report__preview-remove {
+  border: none;
+  background: transparent;
+  color: #e53935;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.bug-report__submit-button {
+  border: none;
+  background-color: #26215c;
+  color: white;
+  font-size: 16px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  margin-top: 16px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.bug-report__submit-button:hover {
+  transform: translateY(-2px);
+}
