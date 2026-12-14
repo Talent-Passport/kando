@@ -3,6 +3,7 @@
 from rest_framework import serializers
 
 from .models import Prompt
+from .prompt_catalog import missing_placeholders
 
 
 class PromptSerializer(serializers.ModelSerializer):
@@ -42,6 +43,27 @@ class PromptSerializer(serializers.ModelSerializer):
         # assign, so it always collides once a prompt has a version 1 row.
         # Prompt.publish() already owns this invariant too.
         validators = []
+
+    def validate(self, attrs):
+        """Refuse a text that drops a variable the code fills in for this key.
+
+        ``run_prompt`` leaves a missing ``$variable`` in the text and sends it
+        to the model as-is, so the flow would break silently. On update the
+        key always comes from the existing row (see ``update``).
+        """
+        if self.instance is not None:
+            prompt_key = self.instance.prompt_description
+            text = attrs.get("prompt_detail", self.instance.prompt_detail)
+        else:
+            prompt_key = attrs.get("prompt_description")
+            text = attrs.get("prompt_detail", "")
+        missing = missing_placeholders(prompt_key, text)
+        if missing:
+            names = ", ".join(f"${name}" for name in missing)
+            raise serializers.ValidationError(
+                {"prompt_detail": f"Faltam variáveis que o código preenche: {names}."}
+            )
+        return attrs
 
     def create(self, validated_data):
         """Publish a new version instead of a raw insert (append-only)."""

@@ -3,6 +3,7 @@
 from django.urls import path
 
 from .views import (
+    PromptCatalogView,
     PromptCreateView,
     PromptDetailView,
     PromptListView,
@@ -16,6 +17,11 @@ urlpatterns = [
         "prompts/",
         PromptListView.as_view(),
         name="prompt-list",
+    ),
+    path(
+        "prompts/catalog/",
+        PromptCatalogView.as_view(),
+        name="prompt-catalog",
     ),
     path(
         "prompts/create/",

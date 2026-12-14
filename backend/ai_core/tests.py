@@ -6,6 +6,7 @@ import pytest
 from django.urls import reverse
 
 from .models import Prompt
+from .prompt_catalog import PROMPT_CATALOG, missing_placeholders, placeholders_in
 
 LIST_URL = reverse("ai_core:prompt-list")
 CREATE_URL = reverse("ai_core:prompt-create")
@@ -53,7 +54,7 @@ def test_create_forbidden_for_non_admin(auth_client):
     """A regular authenticated user cannot publish a prompt."""
     response = auth_client.post(
         CREATE_URL,
-        {"prompt_description": "job_normalization", "prompt_detail": "hello $vaga"},
+        {"prompt_description": "job_normalization", "prompt_detail": "hello $job"},
         format="json",
     )
 
@@ -75,7 +76,7 @@ def test_create_publishes_a_new_prompt(admin_client):
     """A valid create returns 201 with version 1 and is_active True by default."""
     response = admin_client.post(
         CREATE_URL,
-        {"prompt_description": "job_normalization", "prompt_detail": "hello $vaga"},
+        {"prompt_description": "job_normalization", "prompt_detail": "hello $job"},
         format="json",
     )
 
@@ -97,7 +98,7 @@ def test_create_publishes_a_second_version_of_an_existing_description(admin_clie
 
     response = admin_client.post(
         CREATE_URL,
-        {"prompt_description": "job_normalization", "prompt_detail": "v2"},
+        {"prompt_description": "job_normalization", "prompt_detail": "v2 $job"},
         format="json",
     )
 
@@ -142,7 +143,7 @@ def test_update_forbidden_for_non_admin(auth_client):
 
     response = auth_client.put(
         update_url(prompt.id),
-        {"prompt_description": "job_normalization", "prompt_detail": "v2"},
+        {"prompt_description": "job_normalization", "prompt_detail": "v2 $job"},
         format="json",
     )
 
@@ -168,7 +169,7 @@ def test_update_publishes_a_new_version_when_detail_changes(admin_client):
 
     response = admin_client.put(
         update_url(prompt.id),
-        {"prompt_description": "job_normalization", "prompt_detail": "v2"},
+        {"prompt_description": "job_normalization", "prompt_detail": "v2 $job"},
         format="json",
     )
 
@@ -181,14 +182,187 @@ def test_update_publishes_a_new_version_when_detail_changes(admin_client):
 @pytest.mark.django_db
 def test_update_does_not_duplicate_when_detail_is_unchanged(admin_client):
     """Submitting the same detail again does not create a redundant version."""
-    prompt = Prompt.objects.create(prompt_description="job_normalization", prompt_detail="v1")
+    prompt = Prompt.objects.create(
+        prompt_description="job_normalization", prompt_detail="v1 $job"
+    )
 
     response = admin_client.put(
         update_url(prompt.id),
-        {"prompt_description": "job_normalization", "prompt_detail": "v1"},
+        {"prompt_description": "job_normalization", "prompt_detail": "v1 $job"},
         format="json",
     )
 
     assert response.status_code == 200
     assert response.data["id"] == str(prompt.id)
     assert Prompt.objects.filter(prompt_description="job_normalization").count() == 1
+
+
+CATALOG_URL = reverse("ai_core:prompt-catalog")
+
+
+def valid_text(prompt_key):
+    """Return a prompt text that uses every variable the catalog lists for a key."""
+    return "Prompt " + " ".join(f"${name}" for name in PROMPT_CATALOG[prompt_key].placeholders)
+
+
+@pytest.mark.django_db
+def test_catalog_requires_authentication(api_client):
+    """An anonymous request is rejected."""
+    assert api_client.get(CATALOG_URL).status_code == 401
+
+
+@pytest.mark.django_db
+def test_catalog_forbidden_for_non_admin(auth_client):
+    """A regular authenticated user cannot read the catalog."""
+    assert auth_client.get(CATALOG_URL).status_code == 403
+
+
+@pytest.mark.django_db
+def test_catalog_lists_every_catalog_key_in_order(admin_client):
+    """Every catalog key is listed, even before any version exists."""
+    response = admin_client.get(CATALOG_URL)
+
+    assert response.status_code == 200
+    assert [item["key"] for item in response.data] == list(PROMPT_CATALOG)
+    first = response.data[0]
+    assert first["label"] == PROMPT_CATALOG[first["key"]].label
+    assert first["placeholders"] == list(PROMPT_CATALOG[first["key"]].placeholders)
+    assert first["in_catalog"] is True
+    assert first["active_version"] is None
+    assert first["latest_version"] is None
+    assert first["versions_count"] == 0
+    assert first["active_published_at"] is None
+
+
+@pytest.mark.django_db
+def test_catalog_summarizes_versions_without_texts(admin_client):
+    """The summary reports the active and latest versions and leaves out the texts."""
+    Prompt.publish("job_normalization", "v1 $job")
+    Prompt.publish("job_normalization", "v2 $job")
+    Prompt.publish("job_normalization", "v3 $job", is_active=False)
+
+    response = admin_client.get(CATALOG_URL)
+
+    item = next(row for row in response.data if row["key"] == "job_normalization")
+    assert item["active_version"] == 2
+    assert item["latest_version"] == 3
+    assert item["versions_count"] == 3
+    assert item["active_published_at"] is not None
+    assert "prompt_detail" not in item
+
+
+@pytest.mark.django_db
+def test_catalog_lists_unknown_database_keys_last(admin_client):
+    """A key stored in the database but missing from the catalog still shows up."""
+    Prompt.publish("legacy_prompt", "old text")
+
+    response = admin_client.get(CATALOG_URL)
+
+    last = response.data[-1]
+    assert last["key"] == "legacy_prompt"
+    assert last["in_catalog"] is False
+    assert last["label"] == "legacy_prompt"
+    assert last["placeholders"] == []
+    assert last["active_version"] == 1
+
+
+@pytest.mark.django_db
+def test_list_filters_by_prompt_description(admin_client):
+    """?prompt_description= returns only the versions of that prompt, newest first."""
+    Prompt.publish("job_normalization", "v1 $job")
+    Prompt.publish("job_normalization", "v2 $job")
+    Prompt.publish("resume_normalization", "v1 $resume")
+
+    response = admin_client.get(LIST_URL, {"prompt_description": "job_normalization"})
+
+    assert response.status_code == 200
+    assert [row["version"] for row in response.data] == [2, 1]
+    assert {row["prompt_description"] for row in response.data} == {"job_normalization"}
+
+
+@pytest.mark.django_db
+def test_create_rejects_text_missing_a_variable(admin_client):
+    """Publishing a text without a variable the code fills in returns 400."""
+    response = admin_client.post(
+        CREATE_URL,
+        {"prompt_description": "job_resume_matching_analysis", "prompt_detail": "Só $resume"},
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert "$job" in str(response.data["prompt_detail"])
+    assert not Prompt.objects.exists()
+
+
+@pytest.mark.django_db
+def test_create_accepts_text_with_every_variable(admin_client):
+    """A text using every catalog variable is published."""
+    response = admin_client.post(
+        CREATE_URL,
+        {
+            "prompt_description": "question_generation",
+            "prompt_detail": valid_text("question_generation"),
+        },
+        format="json",
+    )
+
+    assert response.status_code == 201
+
+
+@pytest.mark.django_db
+def test_create_does_not_check_keys_outside_the_catalog(admin_client):
+    """Keys the code does not call have no variables to check."""
+    response = admin_client.post(
+        CREATE_URL,
+        {"prompt_description": "experimental_prompt", "prompt_detail": "no variables"},
+        format="json",
+    )
+
+    assert response.status_code == 201
+
+
+@pytest.mark.django_db
+def test_update_rejects_text_missing_a_variable(admin_client):
+    """Editing a prompt into a text without its variable returns 400 and keeps the active version."""
+    prompt, _ = Prompt.publish("resume_normalization", "v1 $resume")
+
+    response = admin_client.put(
+        update_url(prompt.id),
+        {"prompt_description": "resume_normalization", "prompt_detail": "v2 sem variável"},
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert "$resume" in str(response.data["prompt_detail"])
+    assert Prompt.objects.get(prompt_description="resume_normalization", is_active=True) == prompt
+
+
+def test_placeholders_follow_string_template_rules():
+    """${name} counts, the $$ escape does not, exactly as run_prompt substitutes."""
+    assert placeholders_in("a ${job} b $resume c $$seniority d $10") == {"job", "resume"}
+    assert missing_placeholders("job_resume_matching_analysis", "$$job ${resume}") == ["job"]
+    assert missing_placeholders("not_in_catalog", "") == []
+
+
+def test_every_service_prompt_key_is_in_the_catalog():
+    """A renamed or new PROMPT_KEY in a service must be added to the catalog too."""
+    from assessments.services import answer_evaluation, question_generation
+    from jobs.services import job_llm_normalization
+    from matching.services import matching_llm_analysis
+    from passports.services import profile_recommendations, study_track
+    from resumes.services import resume_llm_normalization
+
+    service_keys = {
+        module.PROMPT_KEY
+        for module in (
+            answer_evaluation,
+            question_generation,
+            job_llm_normalization,
+            matching_llm_analysis,
+            profile_recommendations,
+            study_track,
+            resume_llm_normalization,
+        )
+    }
+
+    assert service_keys == set(PROMPT_CATALOG)
