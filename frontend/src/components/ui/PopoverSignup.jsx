@@ -28,11 +28,11 @@ export default function PopoverSignup({ anchorEl, open, onClose }) {
       anchorEl={anchorEl}
       onClose={onClose}
       anchorOrigin={{
-        vertical: isMobile ? "bottom" : "top",
+        vertical: isMobile ? "bottom" : "center",
         horizontal: isMobile ? "center" : "right",
       }}
       transformOrigin={{
-        vertical: isMobile ? "top" : "bottom",
+        vertical: isMobile ? "top" : "center",
         horizontal: isMobile ? "center" : "left",
       }}
       // Both the backdrop AND the Modal root it sits in span the whole
