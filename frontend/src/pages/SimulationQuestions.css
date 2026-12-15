@@ -463,31 +463,97 @@
 
 /* ---------- Responsivo ---------- */
 
+/* Até essa largura o botão flutuante de bug ficaria por cima do card (e do
+   Próxima/Finalizar). Aqui ele entra no fluxo da página, depois do card. */
+@media (max-width: 1140px) {
+  .simulation {
+    padding-bottom: 24px;
+  }
+  .simulation ~ .bug-report-button {
+    position: static;
+    flex: none;
+    align-self: flex-end;
+    margin: 0 24px 24px;
+  }
+}
+
+/* Lista e card empilhados: a lista vira uma faixa de números, para a pergunta
+   aparecer logo no topo. O tema da questão atual já está no card. */
 @media (max-width: 860px) {
   .simulation__sidebar {
+    flex: 1 0 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
     padding-bottom: 0;
   }
+  .simulation__title {
+    margin: 0;
+    font-size: 24px;
+  }
+  .simulation__count {
+    margin: 0;
+  }
+  .simulation__nav {
+    flex: 1 0 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .simulation__nav-item {
+    flex: 1 1 28px;
+    max-width: 44px;
+  }
   .simulation__nav-row,
-  .simulation__nav-row--selected {
+  .simulation__nav-row--selected,
+  .simulation__nav-row--selected:hover {
+    justify-content: center;
     width: 100%;
-    margin-right: 0;
-    border-right: 1px solid transparent;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
     border-radius: 12px;
+    background: transparent;
+    transition: none;
+    animation: none;
   }
-  .simulation__nav-row--selected {
-    margin-left: 0;
-    border-right-color: var(--sim-border);
-  }
-  /* Aqui a aba vira um card solto, sem encostar no bloco principal. */
   .simulation__nav-row--selected::before,
   .simulation__nav-row--selected::after {
     display: none;
+  }
+  .simulation__nav-number {
+    width: 28px;
+    height: 28px;
+  }
+  .simulation__nav-row--selected .simulation__nav-number {
+    box-shadow: 0 0 0 3px #dcd8ee;
+  }
+  /* Some da tela, mas continua no nome do botão para leitores de tela. */
+  .simulation__nav-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .simulation__nav-line {
+    display: none;
+  }
+  .simulation__card {
+    flex-basis: 100%;
+    max-width: none;
   }
 }
 
 @media (max-width: 600px) {
   .simulation {
-    padding: 24px 16px 48px;
+    padding: 24px 16px 16px;
+  }
+  .simulation ~ .bug-report-button {
+    margin: 0 16px 16px;
   }
   .simulation__question {
     padding: 28px 20px 20px;
