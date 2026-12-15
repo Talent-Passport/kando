@@ -37,7 +37,9 @@
   padding: 40px 24px 64px;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  /* O card estica até o fim da lista para a aba da questão selecionada
+     sempre encostar nele, mesmo nas últimas questões. */
+  align-items: stretch;
   gap: 24px 0;
   text-align: left; /* o #root centraliza tudo por padrão */
   font-family: "Manrope", system-ui, sans-serif;
@@ -55,6 +57,10 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  /* Folga para o card passar da última aba: sem ela, a aba da última
+     questão (e o canto côncavo abaixo dela) encosta na curva do canto
+     arredondado do card. */
+  padding-bottom: 20px;
 }
 
 .simulation__title {
@@ -86,9 +92,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  width: calc(100% + 1px);
+  width: 100%;
   min-height: 56px;
-  margin-right: -1px; /* sobrepõe 1px a borda do card */
   padding: 10px 8px;
   border: 1px solid transparent;
   border-right: 0;
@@ -115,17 +120,59 @@
   z-index: 2;
   min-height: 120px;
   width: calc(100% + 17px);
+  /* Só a selecionada avança 1px sobre a borda do card, para se fundir a ele.
+     As outras não, senão o fundo do hover apaga essa borda. */
   margin: 8px -1px 8px -16px;
   padding: 40px 14px 40px 24px;
   background: var(--sim-surface);
   border-color: var(--sim-border);
+  /* Sem transição de fundo ao selecionar: um fundo ainda transparente
+     deixaria a borda do card aparecer por um instante. */
+  transition:
+    min-height 0.35s var(--sim-ease),
+    padding 0.35s var(--sim-ease),
+    margin 0.35s var(--sim-ease),
+    width 0.35s var(--sim-ease);
   animation: sim-tab-grow 0.4s var(--sim-ease);
+}
+
+/* Cantos côncavos onde a aba encontra o card. Cada um é um quadrado de 12px
+   com um quarto de círculo transparente e a borda curva. A sombra pinta com a
+   cor da aba o que fica fora da curva, cobrindo o encontro em ângulo reto das
+   bordas. Ela é deslocada 6px e expandida 6px na direção da aba e do card:
+   assim cobre o quadrado inteiro sem vazar para o lado branco da página. */
+.simulation__nav-row--selected::before,
+.simulation__nav-row--selected::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border-right: 1px solid var(--sim-border);
+  pointer-events: none;
+}
+
+.simulation__nav-row--selected::before {
+  bottom: 100%;
+  border-bottom: 1px solid var(--sim-border);
+  border-bottom-right-radius: 12px;
+  box-shadow: 6px 6px 0 6px var(--sim-surface);
+}
+
+.simulation__nav-row--selected::after {
+  top: 100%;
+  border-top: 1px solid var(--sim-border);
+  border-top-right-radius: 12px;
+  box-shadow: 6px -6px 0 6px var(--sim-surface);
 }
 
 @keyframes sim-tab-grow {
   from {
     min-height: 56px;
     padding: 10px 8px;
+    /* Já começa cobrindo a borda do card, para ela não piscar durante a
+       animação. */
     margin: 0 -1px 0 0;
     width: calc(100% + 1px);
   }
@@ -252,7 +299,12 @@
   color: #15171a;
 }
 
+/* A caixa de resposta absorve a altura extra do card esticado, em vez de
+   sobrar um vão vazio acima dos botões. */
 .simulation__answer {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
   margin: 0 44px 32px;
   background: #fff;
   border: 1px solid #dcd9ea;
@@ -285,6 +337,7 @@
 }
 
 .simulation__textarea {
+  flex: 1 0 auto;
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -319,9 +372,12 @@
 
 /* ---------- Ações ---------- */
 
+/* O recuo lateral fica na margem, não no padding, para a linha divisória
+   não encostar nas laterais do card (nem na aba da questão selecionada) e
+   alinhar com as bordas da caixa de resposta. */
 .simulation__actions {
-  margin-top: auto;
-  padding: 14px 44px;
+  margin: auto 44px 0;
+  padding: 14px 0;
   border-top: 1px solid var(--sim-border);
   display: flex;
   flex-wrap: wrap;
@@ -408,6 +464,9 @@
 /* ---------- Responsivo ---------- */
 
 @media (max-width: 860px) {
+  .simulation__sidebar {
+    padding-bottom: 0;
+  }
   .simulation__nav-row,
   .simulation__nav-row--selected {
     width: 100%;
@@ -418,6 +477,11 @@
   .simulation__nav-row--selected {
     margin-left: 0;
     border-right-color: var(--sim-border);
+  }
+  /* Aqui a aba vira um card solto, sem encostar no bloco principal. */
+  .simulation__nav-row--selected::before,
+  .simulation__nav-row--selected::after {
+    display: none;
   }
 }
 
@@ -432,7 +496,8 @@
     margin: 0 20px 24px;
   }
   .simulation__actions {
-    padding: 12px 20px;
+    margin: auto 20px 0;
+    padding: 12px 0;
   }
 }
 
