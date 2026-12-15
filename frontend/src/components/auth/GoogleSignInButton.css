@@ -12,7 +12,7 @@
 }
 
 .google-signin__button {
-  min-height: 40px;
+  min-height: 44.8px;
   width: min(100%, 400px);
   display: flex;
   justify-content: center;
@@ -37,4 +37,31 @@
   font: inherit;
   font-weight: 700;
   text-decoration: underline;
+}
+
+/* Google's own rendered button, styled to match the form inputs. */
+.google-signin__button [role="button"] {
+  height: 44.8px;
+  border: 1px solid rgb(221, 221, 221);
+  border-radius: 10px;
+}
+
+.google-signin__button [role="button"] > div:last-child {
+  height: 100%;
+}
+
+.google-signin__button [role="button"]:hover {
+  border-color: rgba(38, 33, 92, 0.45);
+}
+
+.google-signin__button [role="button"]:focus-visible {
+  outline: none;
+  border-color: #26215c;
+  box-shadow: 0 0 0 3px rgba(38, 33, 92, 0.3);
+}
+
+/* Hide Google's helper iframe so it cannot draw a stray line below the button. */
+.google-signin__button:has([role="button"]) iframe {
+  opacity: 0;
+  pointer-events: none;
 }
