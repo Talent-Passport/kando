@@ -1,6 +1,6 @@
 import { Badge, Button, Group, Modal, Stack, Tabs, Text } from "@mantine/core";
 import DiffView from "./DiffView";
-import { formatCharCount, formatDateTime } from "./format";
+import { formatCharCount, formatDateTime } from "../format";
 import "./promptAdmin.css";
 
 // Read-only view of one version from the history, with its diff against the

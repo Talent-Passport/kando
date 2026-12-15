@@ -42,11 +42,14 @@ function nivelPorNota(nota) {
   return "beginner";
 }
 
+// These fields are written by the AI, so they may not be the text expected.
+function maiusculas(valor) {
+  return typeof valor === "string" ? valor.toUpperCase() : "";
+}
+
 /**
- * Fetches and reshapes the data PassportCertificate.jsx needs to render
- * the certificate: candidate name, best area, overall level label, and up
- * to MAX_CARIMBOS stamps (skill + proficiency + validated flag).
- * @returns {Promise<{nome: string, role: string, title: string, carimbos: Array<{skill: string, nivel: string, validado: boolean}>}>}
+ * Fetches the logged-in user's latest successful passport and reshapes it
+ * for PassportCertificate.jsx (see montarDadosPassaporte).
  * @throws {Error} if the user has no successful passport yet
  */
 export async function buscarDadosPassaporte() {
@@ -60,8 +63,20 @@ export async function buscarDadosPassaporte() {
   const userId = localStorage.getItem("user_id");
   const nome = userId ? (await getUser(userId)).data.full_name : "";
 
+  return montarDadosPassaporte(passport, nome);
+}
+
+/**
+ * Reshapes one passport into what PassportCertificate.jsx needs to render
+ * the certificate: candidate name, best area, overall level label, and up
+ * to MAX_CARIMBOS stamps (skill + proficiency + validated flag).
+ * @param {object} passport - as returned by the API
+ * @param {string} nome - the candidate's full name
+ * @returns {{nome: string, role: string, title: string, carimbos: Array<{skill: string, nivel: string, validado: boolean}>}}
+ */
+export function montarDadosPassaporte(passport, nome) {
   const level = passport.professional_profile?.overall_level;
-  const bestArea = passport.dashboard_summary?.best_area || "";
+  const bestArea = passport.dashboard_summary?.best_area;
 
   // Already sorted highest-to-lowest by the backend
   // (assessments/services/score_aggregation.consolidate_skills), so slicing
@@ -77,8 +92,8 @@ export async function buscarDadosPassaporte() {
 
   return {
     nome: nome || "",
-    role: bestArea.toUpperCase(),
-    title: OVERALL_LEVEL_LABELS[level] || level?.toUpperCase() || "",
+    role: maiusculas(bestArea),
+    title: OVERALL_LEVEL_LABELS[level] || maiusculas(level),
     carimbos,
   };
 }

@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Alert, Anchor, Badge, Code, Group, Loader, Paper, Stack, Table, Text, Title } from "@mantine/core";
 import { getPromptCatalog } from "../../../services/adminService";
 import { extractErrorMessage } from "../../../utils/errors";
-import { formatDateTime } from "./format";
+import { formatDateTime } from "../format";
 
 function VersionBadge({ item }) {
   if (item.active_version) {

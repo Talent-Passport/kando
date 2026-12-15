@@ -76,6 +76,9 @@ item com `path`, `label`, `description`, `icon`, `Component` e, se precisar, `ch
 | Rota | Tela | Finalidade |
 |---|---|---|
 | `/admin` | AdminHome | Cards das seções |
+| `/admin/users` | UserList | Funil por etapa e lista de usuários, com busca e filtro |
+| `/admin/users/:userId` | UserDetail | Dados da conta e um cartão por fluxo (currículo + vaga) |
+| `/admin/users/:userId/:resumeId/:jobId?etapa=` | FlowDetail | Uma aba por etapa, do currículo à trilha, com o JSON completo |
 | `/admin/prompts` | PromptList | Lista dos prompts, com versão ativa e variáveis |
 | `/admin/prompts/:key` | PromptEditor | Edição, histórico, diff e restauração de versões |
 
@@ -83,6 +86,12 @@ Na edição de prompts, cada publicação cria uma versão nova e a anterior fic
 Restaurar uma versão antiga publica o texto dela como versão nova. A tela bloqueia a
 publicação quando falta uma variável que o código preenche (`utils/promptPlaceholders.js`
 segue as mesmas regras do `string.Template` do backend).
+
+Na seção de usuários, um fluxo é um par currículo + vaga. A API não tem esse registro:
+`pages/admin/users/candidateFlows.js` monta os fluxos juntando as listas de cada etapa, e
+currículo ou vaga sem par vira um fluxo só com aquela metade (`-` na URL). As telas só leem:
+abrir uma pessoa nunca gera passaporte nem chama a IA. O JSON vem da IA e pode fugir do
+formato, então os painéis passam todo campo por `aiData.js` antes de mostrar.
 
 ## Autenticação e sessão
 

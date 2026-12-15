@@ -22,7 +22,7 @@ import { checkPlaceholders } from "../../../utils/promptPlaceholders";
 import PlaceholderCheck from "./PlaceholderCheck";
 import PublishModal from "./PublishModal";
 import VersionModal from "./VersionModal";
-import { formatCharCount, formatDateTime } from "./format";
+import { formatCharCount, formatDateTime } from "../format";
 import "./promptAdmin.css";
 
 function requestErrorMessage(error, fallback) {

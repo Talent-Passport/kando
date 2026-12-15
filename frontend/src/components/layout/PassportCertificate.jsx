@@ -107,8 +107,10 @@ import "./PassportCertificate.css";
 // useImageComposer) from the candidate's real assessment results. Props:
 // - onImagemGerada(dataUrl: string): called once the canvas render
 //   finishes, so the parent page can show/download the final image.
-// No other props - all certificate data (name, role, stamps) comes from
-// buscarDadosPassaporte(), fetched internally on mount.
+// - dados (optional): certificate data already built by
+//   montarDadosPassaporte(), used by the admin panel to show someone else's
+//   certificate. Memoize it: a new object redraws the image. Without it, the
+//   logged-in user's data is fetched on mount through buscarDadosPassaporte().
 const CINZA_NAO_VALIDADO = "rgb(64%, 60%, 56%)";
 
 // SVG string for the fallback icon, built once so it can be loaded as a
@@ -512,18 +514,21 @@ function montarCarimbo(layout, competencia) {
   };
 }
 
-export default function PassportCertificate({ onImagemGerada }) {
+export default function PassportCertificate({ dados, onImagemGerada }) {
   const { gerar, loading, resultado, erro } = useImageComposer();
-  const [dadosUsuario, setDadosUsuario] = useState(null);
+  const [dadosBuscados, setDadosBuscados] = useState(null);
   const [erroDados, setErroDados] = useState(null);
-  const [carregandoDados, setCarregandoDados] = useState(true);
+  const [carregandoDados, setCarregandoDados] = useState(!dados);
+  const dadosUsuario = dados ?? dadosBuscados;
 
   useEffect(() => {
+    if (dados) return;
+
     buscarDadosPassaporte()
-      .then(setDadosUsuario)
+      .then(setDadosBuscados)
       .catch((error) => setErroDados(error.message))
       .finally(() => setCarregandoDados(false));
-  }, []);
+  }, [dados]);
 
   useEffect(() => {
     if (!dadosUsuario) return;
