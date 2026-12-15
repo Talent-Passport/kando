@@ -9,7 +9,7 @@ export const apiClient = axios.create({
 });
 
 // Public authentication endpoints must never inherit a stale session token.
-const publicApiClient = axios.create({
+export const publicApiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
 });
 
@@ -31,6 +31,39 @@ export const createUser = (userInfo) => {
 /** Logs in with email/password, returning the JWT access token + user id. @param {{email: string, password: string}} userInfo */
 export const login = (userInfo) => {
   return publicApiClient.post(`/login/`, userInfo);
+};
+
+/** Exchanges a Google Identity Services ID token for a Kando session. */
+export const loginWithGoogle = (credential) => {
+  return publicApiClient.post(`/auth/google/`, { credential });
+};
+
+/** Requests a new email-verification link without revealing account state. */
+export const requestEmailVerification = (email) => {
+  return publicApiClient.post(`/email-verification/request/`, { email });
+};
+
+/** Confirms a pending signup using the values from the email link. */
+export const confirmEmailVerification = ({ uid, token, password }) => {
+  return publicApiClient.post(`/email-verification/confirm/`, {
+    uid,
+    token,
+    password,
+  });
+};
+
+/** Requests a password-reset link without revealing whether the account exists. */
+export const requestPasswordReset = (email) => {
+  return publicApiClient.post(`/password-reset/request/`, { email });
+};
+
+/** Replaces a password using the values from the one-time reset link. */
+export const confirmPasswordReset = ({ uid, token, password }) => {
+  return publicApiClient.post(`/password-reset/confirm/`, {
+    uid,
+    token,
+    password,
+  });
 };
 
 /** Fetches a user's profile (used for the full name shown on the certificate). @param {string|number} userId */

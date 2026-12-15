@@ -5,6 +5,9 @@ import AdminRoute from "../components/layout/AdminRoute";
 import HomePage from "../pages/HomePage";
 import Login from "../pages/Login";
 import Signup from "../pages/Signup";
+import ForgotPassword from "../pages/ForgotPassword";
+import VerifyEmail from "../pages/VerifyEmail";
+import ResetPassword from "../pages/ResetPassword";
 import Dashboard from "../pages/Dashboard";
 import UploadProfile from "../pages/UploadProfile";
 import Score from "../pages/Score";
@@ -23,6 +26,9 @@ export default function AppRoutes() {
       <Route path="/" element={<HomePage />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/verify-email/:uid/:token" element={<VerifyEmail />} />
+      <Route path="/reset-password/:uid/:token" element={<ResetPassword />} />
 
       <Route
         path="/dashboard"

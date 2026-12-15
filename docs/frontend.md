@@ -44,6 +44,9 @@ frontend/src/
 | `/` | HomePage | Página inicial |
 | `/login` | Login | Autenticação |
 | `/signup` | Signup | Criação de conta |
+| `/forgot-password` | ForgotPassword | Pedido de link para redefinir a senha |
+| `/verify-email/:uid/:token` | VerifyEmail | Confirmação do e-mail do cadastro |
+| `/reset-password/:uid/:token` | ResetPassword | Escolha da nova senha |
 | `/upload` | UploadProfile | Envio de currículo e vaga |
 | `/upload/reliability` | Reliability | Autoavaliação de preparo |
 | `/score` | Score | Resultado do matching |
@@ -53,7 +56,9 @@ frontend/src/
 | `/study-path` | StudyPath | Trilha de estudo |
 | `/talent-passport` | TalentPassport | Certificado e compartilhamento |
 
-As rotas de produto usam `ProtectedRoute` e exigem sessão ativa.
+As rotas de produto usam `ProtectedRoute` e exigem sessão ativa. As rotas de autenticação
+(`/login`, `/signup`, `/forgot-password`, `/verify-email/...` e `/reset-password/...`) são
+públicas.
 
 ## Painel de administração
 
@@ -96,8 +101,32 @@ Authorization: Bearer <token>
 
 No logout, token, `user_id` e estados locais relacionados ao fluxo são removidos.
 
-> **Onde isso acontece no código:** a gravação ocorre em
-> `components/layout/JoinForm.jsx`; a leitura, em `hooks/useAuth.js` (usado pelo
+### Login com Google, confirmação de e-mail e redefinição de senha
+
+- **Login com Google:** `components/auth/GoogleSignInButton.jsx` carrega o Google Identity
+  Services só nas telas de login e cadastro e envia o `credential` para `POST /auth/google/`.
+  O Kando devolve o mesmo par `access`/`user_id` do login por senha. Se o Google estiver
+  indisponível ou bloqueado, o login por e-mail e senha continua disponível. Um e-mail que já
+  tem conta por senha recebe o aviso de conflito (409 `google_email_conflict`).
+- **Cadastro por senha:** depois do `201`, o `JoinForm` não faz login. Ele mostra "Confira seu
+  e-mail" (`components/auth/EmailVerificationNotice.jsx`) com o botão "Reenviar link". O mesmo
+  aviso aparece quando o login volta `403` com o código `email_verification_required`.
+- **`/verify-email/:uid/:token`:** pede a senha do cadastro, confirma e volta para `/login`
+  com a mensagem "E-mail confirmado. Entre para continuar."
+- **`/forgot-password` e `/reset-password/:uid/:token`:** a primeira pede o e-mail e mostra a
+  mesma mensagem para qualquer e-mail aceito. A segunda pede a nova senha com confirmação e
+  volta para `/login` com "Senha redefinida. Entre com sua nova senha."
+- **Erros em comum:** `429` usa o `Retry-After` (`hooks/useRetryAfter.js`) e bloqueia o envio
+  durante a contagem. Falha de rede ou `502/503/504` mostra o aviso de serviço indisponível e o
+  botão vira "Tentar novamente" (`isServiceUnavailable` em `utils/errors.js`).
+- **Token na URL:** `vercel.json` aplica `Referrer-Policy: no-referrer` às duas rotas com
+  token de e-mail, e `index.html` repete a política para todo o app.
+- **Configuração:** `VITE_GOOGLE_CLIENT_ID` no frontend e `GOOGLE_CLIENT_ID` no backend devem
+  ser o mesmo client ID, e a origem do frontend precisa estar nas origens JavaScript
+  autorizadas do cliente OAuth.
+
+> **Onde isso acontece no código:** a gravação ocorre em `utils/auth.js` (`completeSignIn`,
+> chamado pelo `JoinForm` nos dois tipos de login); a leitura, em `hooks/useAuth.js` (usado pelo
 > `ProtectedRoute`) e nos interceptors Axios dos três services listados abaixo; a remoção
 > acontece em `components/layout/Header.jsx` (logout) e também ao montar `pages/Login.jsx`.
 > Não há cookie nem Context API/provider de auth dedicado — é `localStorage` puro.
@@ -126,7 +155,7 @@ Principais services:
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `services/api.js` | cadastro, login, usuários, currículos, vagas e matching |
+| `services/api.js` | cadastro, login, login com Google, confirmação de e-mail, redefinição de senha, usuários, currículos, vagas e matching |
 | `services/simulationService.js` | criação, consulta e envio das respostas do simulado |
 | `services/talentPassportService.js` | Passport, dashboard, trilha e autoavaliação |
 | `services/passportService.js` | adaptação dos dados para o certificado visual |

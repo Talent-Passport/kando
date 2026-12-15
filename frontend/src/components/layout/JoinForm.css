@@ -17,9 +17,15 @@
 .join__fields {
   display: flex;
   flex-direction: column;
-  gap: 30px;
+  gap: 18px;
   font-size: 16px;
   width: 100%;
+}
+
+.join__input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
 .join__field {
@@ -56,13 +62,7 @@
   outline: 1px solid red;
 }
 
-.join__password-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.join__errors {
+.join__field-errors {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -76,8 +76,57 @@
   text-align: left;
 }
 
-.join__errors--submitted .join__field-error {
+.join__field-errors .join__field-error {
   color: red;
+}
+
+.join__divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #777;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.join__divider::before,
+.join__divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #d7d4df;
+}
+
+.join__forgot-link {
+  align-self: flex-end;
+  color: #26215c;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.join__notice {
+  border-radius: 8px;
+  padding: 9px 11px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.join__notice--success {
+  color: #185b37;
+  background: #e8f6ee;
+  border: 1px solid #b8dfc8;
+}
+
+.join__notice--error {
+  color: #a22020;
+  background: #fff0f0;
+  border: 1px solid #efbcbc;
+}
+
+.join__retry-time {
+  color: #6b6375;
+  font-size: 12px;
 }
 
 .join__button {
@@ -99,7 +148,7 @@
   font-weight: 500;
 }
 
-.join__button:hover {
+.join__button:not(:disabled):hover {
   box-shadow:
     0 4px 8px rgba(0, 0, 0, 0.12),
     0 1px 3px rgba(0, 0, 0, 0.08);
@@ -113,8 +162,45 @@
   justify-content: center;
   font-size: 16px;
   gap: 5px;
-  top: -20px;
-  position: relative;
+  margin-top: 2px;
+}
+
+.join__verification {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: #4d4658;
+  text-align: left;
+}
+
+.join__verification h2 {
+  margin: 0;
+  color: #26215c;
+}
+
+.join__verification p {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.join__verification-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 18px;
+  font-size: 13px;
+}
+
+.join__verification-links a,
+.join__text-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #26215c;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
 }
 
 /* Dead CSS, unused in JSX (flagged, not renamed/removed per plan). */
@@ -129,12 +215,11 @@
 
 @media (max-width: 420px) {
   .join__fields {
-    gap: 22px;
+    gap: 16px;
   }
 
   .join__create-account {
     flex-wrap: wrap;
     row-gap: 2px;
-    top: -10px;
   }
 }

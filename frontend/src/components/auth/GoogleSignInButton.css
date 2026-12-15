@@ -1,0 +1,40 @@
+.google-signin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.google-signin--disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.google-signin__button {
+  min-height: 40px;
+  width: min(100%, 400px);
+  display: flex;
+  justify-content: center;
+}
+
+.google-signin__fallback {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+  color: #6b6375;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.google-signin__fallback button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #26215c;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
