@@ -1,13 +1,16 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Header from "../components/layout/Header";
 import { useEffect, useRef, useState } from "react";
-import { toast } from "react-hot-toast";
 
 import "./Score.css";
 import ScoreModal from "../components/layout/ScoreModal";
+import SimulationGateModal from "../components/layout/SimulationGateModal";
 import LoadingOverlay from "../components/ui/LoadingOverlay";
-import { waitForMatch } from "../utils/uploadTracker";
+import { clearMatch, waitForMatch } from "../utils/uploadTracker";
+import { extractErrorMessage } from "../utils/errors";
+import { hasGradedSimulation } from "../utils/simulation";
 import { listMatches } from "../services/api";
+import { listAssessments } from "../services/simulationService";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import Popover from "@mui/material/Popover";
@@ -16,6 +19,8 @@ import Typography from "@mui/material/Typography";
 const CIRCLE_SIZE = 250;
 const CIRCLE_THICKNESS = 3;
 const VISIBLE_SKILLS_LIMIT = 6;
+const MATCH_FAILED_MESSAGE =
+  "Não foi possível calcular a compatibilidade da última vaga enviada.";
 
 // Keeps each line's touch point within its own side of the circle instead
 // of swinging toward the other label as the score approaches 0% or 100%.
@@ -126,8 +131,16 @@ function getCompatibilityLevel(percent) {
   };
 }
 
+// Result of the latest comparison. Opened right after the Reliability step
+// and, from then on, through the "Compatibilidade" link in the Header.
 export default function ProfileScore() {
   const [isLoading, setIsLoading] = useState(true);
+  // Why there is no result to show: { message, detail, canRetry }, or null.
+  const [loadError, setLoadError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const [jobTitle, setJobTitle] = useState("");
+  const [simulationDone, setSimulationDone] = useState(false);
+  const [openGateModal, setOpenGateModal] = useState(false);
   const [percent, setPercent] = useState(0);
   const [gaps, setGaps] = useState([]);
   const [matches, setMatches] = useState([]);
@@ -150,12 +163,14 @@ export default function ProfileScore() {
     let cancelled = false;
 
     async function fetchMatch() {
+      // If a match was just started by the Reliability step, await that
+      // same in-flight request so we get its result with no extra
+      // round-trip and no race with the POST that creates it.
+      const pending = waitForMatch();
+
       try {
-        // If a match was just started by the Reliability step, await that
-        // same in-flight request so we get its result with no extra
-        // round-trip and no race with the POST that creates it.
-        const pending = waitForMatch();
         let matchData;
+        let assessments = [];
 
         if (pending) {
           const response = await pending;
@@ -163,24 +178,33 @@ export default function ProfileScore() {
           matchData = response.data;
         } else {
           // Otherwise (direct link, refresh, nav from the header) always
-          // load the most recent match on record.
-          const response = await listMatches();
+          // load the most recent match on record. The assessments only
+          // decide what the footer offers, so failing to load them must not
+          // hide the result.
+          const [matchesResponse, assessmentsResponse] = await Promise.all([
+            listMatches(),
+            listAssessments().catch(() => null),
+          ]);
           if (cancelled) return;
-          const results = response.data || [];
-          if (results.length === 0) {
-            toast.error(
-              "Você ainda não comparou seu currículo com nenhuma vaga.",
-            );
-            return;
-          }
-          matchData = results[0];
+          matchData = (matchesResponse.data || [])[0];
+          assessments = assessmentsResponse?.data || [];
+        }
+
+        if (!matchData) {
+          setLoadError({
+            message:
+              "Você ainda não comparou seu currículo com nenhuma vaga. Envie um currículo e uma vaga para ver sua compatibilidade.",
+            canRetry: false,
+          });
+          return;
         }
 
         if (!matchData.success) {
-          toast.error(
-            matchData.error_message ||
-              "Não foi possível calcular a compatibilidade.",
-          );
+          setLoadError({
+            message: MATCH_FAILED_MESSAGE,
+            detail: matchData.error_message,
+            canRetry: false,
+          });
           return;
         }
 
@@ -189,14 +213,37 @@ export default function ProfileScore() {
         localStorage.setItem("kando_has_match", "true");
         window.dispatchEvent(new Event("match-completed"));
 
+        // Written by the AI, so it may be missing or not be text.
+        setJobTitle(
+          typeof matchData.job_title === "string" ? matchData.job_title : "",
+        );
+        setSimulationDone(hasGradedSimulation(assessments, matchData));
         setPercent(matchData.overall_match_score ?? 0);
         setMatches(matchData.matches || []);
         setGaps(matchData.gaps || []);
       } catch (error) {
         console.log(error);
-        toast.error("Algo deu errado ao carregar o resultado.");
+        if (cancelled) return;
+        if (pending) {
+          // The comparison itself was refused or lost: only a new one helps.
+          setLoadError({
+            message: MATCH_FAILED_MESSAGE,
+            // A 5xx body is an HTML page, not a message for the user.
+            detail:
+              error.response?.status < 500 ? extractErrorMessage(error) : null,
+            canRetry: false,
+          });
+        } else {
+          setLoadError({
+            message: "Algo deu errado ao carregar o resultado.",
+            canRetry: true,
+          });
+        }
       } finally {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) {
+          if (pending) clearMatch();
+          setIsLoading(false);
+        }
       }
     }
 
@@ -205,7 +252,7 @@ export default function ProfileScore() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   useEffect(() => {
     if (isLoading) return;
@@ -294,11 +341,46 @@ export default function ProfileScore() {
     navigate("/simulation/instructions");
   }
 
+  function handleRetry() {
+    setLoadError(null);
+    setIsLoading(true);
+    setAttempt((current) => current + 1);
+  }
+
   if (isLoading) {
     return (
       <>
         <Header />
         <LoadingOverlay />
+      </>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <>
+        <Header menuActive={true} />
+        <div className="score">
+          <div className="score__empty">
+            <p className="score__empty-text">{loadError.message}</p>
+            {loadError.detail && (
+              <p className="score__empty-detail">{loadError.detail}</p>
+            )}
+            {loadError.canRetry ? (
+              <button
+                type="button"
+                className="score__empty-button"
+                onClick={handleRetry}
+              >
+                Tentar novamente
+              </button>
+            ) : (
+              <Link to="/upload" className="score__empty-button">
+                Comparar vaga
+              </Link>
+            )}
+          </div>
+        </div>
       </>
     );
   }
@@ -312,6 +394,7 @@ export default function ProfileScore() {
       <Header />
       <div className="score">
         <h1 className="score__title">Estou pronto para essa vaga?</h1>
+        {jobTitle && <p className="score__job">Vaga: {jobTitle}</p>}
 
         <div ref={wrapperRef} className="skill-compare__wrapper">
           <svg className="skill-compare__svg">
@@ -528,9 +611,12 @@ export default function ProfileScore() {
           </div>
         </Popover>
 
-        <button className="score__view-more" onClick={handleOpenModal}>
-          Ver mais
-        </button>
+        {/* The modal only advertises what the simulation unlocks. */}
+        {!simulationDone && (
+          <button className="score__view-more" onClick={handleOpenModal}>
+            Ver mais
+          </button>
+        )}
 
         {openModal && (
           <ScoreModal
@@ -541,14 +627,38 @@ export default function ProfileScore() {
         )}
       </div>
       <footer className="score__footer">
-        <p className="score__footer-text">
-          Faça o teste para um resultado mais preciso e desbloquear outros
-          recursos
-        </p>
-        <button className="score__footer-button" onClick={handleClick}>
-          Começar teste
-        </button>
+        {simulationDone ? (
+          <>
+            <p className="score__footer-text">
+              Sua análise completa está no{" "}
+              <Link to="/dashboard" className="score__footer-link">
+                Dashboard
+              </Link>
+            </p>
+            <button
+              className="score__footer-button score__footer-button--done"
+              onClick={() => setOpenGateModal(true)}
+            >
+              Simulado já realizado
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="score__footer-text">
+              Faça o teste para um resultado mais preciso e desbloquear outros
+              recursos
+            </p>
+            <button className="score__footer-button" onClick={handleClick}>
+              Começar teste
+            </button>
+          </>
+        )}
       </footer>
+      <SimulationGateModal
+        openModal={openGateModal}
+        closeModal={() => setOpenGateModal(false)}
+        newComparison={() => navigate("/upload")}
+      />
     </>
   );
 }

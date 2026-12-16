@@ -181,6 +181,19 @@ Principais services:
 
 A tela de score exibe skills compatíveis e lacunas. Quando há muitas skills, mostra as seis primeiras e oferece **"Ver mais"**.
 
+Ela abre logo após a comparação e, depois, pelo link **"Compatibilidade"** do `Header`. Mostra
+sempre a comparação mais recente, como o Dashboard, a trilha e o Passport:
+
+- **Sem comparação, ou comparação que falhou:** mostra o motivo e o botão "Comparar vaga". Se só
+  a consulta falhou, o botão é "Tentar novamente".
+- **Simulado desta vaga já corrigido:** "Começar teste" vira "Simulado já realizado", que abre o
+  mesmo aviso do link "Simulado" do menu.
+
+A tela e o link do menu descobrem se o simulado foi corrigido em `GET /assessments/`, pelo par
+currículo + vaga da última comparação (`utils/simulation.js`). O menu consulta só no clique e, se
+a consulta falhar, abre as instruções. A chave `kando_simulation_completed` do `localStorage` não
+diz de qual vaga é o simulado, então só define se o logo leva ao Dashboard ou a "Comparar vaga".
+
 No simulado:
 
 - perguntas usam o campo `prompt` da API;
@@ -199,6 +212,7 @@ diretamente no código:
 - Um "Caveat" documentado em `utils/uploadTracker.js`: o rastreamento de promises usa um
   **slot único** (não é por usuário/aba), e é **sobrescrito silenciosamente** caso um novo
   ciclo de upload/matching/simulado comece antes do anterior terminar — vale atenção em
-  cenários de múltiplas abas ou uploads concorrentes.
+  cenários de múltiplas abas ou uploads concorrentes. Cada login limpa esse slot
+  (`completeSignIn`), para uma conta não ver requisições de outra na mesma aba.
 - A divergência entre `routes/routeConfig.js` e `AppRoutes.jsx` (rota `/report`), já
   sinalizada na seção "Estrutura principal".

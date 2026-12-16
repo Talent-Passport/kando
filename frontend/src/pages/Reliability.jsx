@@ -83,7 +83,7 @@ export default function Reliability() {
         console.log(error);
       }
 
-      navigate("/score/");
+      navigate("/score");
     } catch (error) {
       console.log(error);
       toast.error("Algo deu errado.");

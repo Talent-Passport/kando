@@ -14,6 +14,61 @@
   margin-bottom: 30px;
 }
 
+.score__job {
+  align-self: flex-start;
+  max-width: 100%;
+  margin: -18px 0 10px;
+  color: #757474;
+  font-size: 16px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.score__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 24px;
+  margin: 80px auto;
+}
+
+.score__empty-text {
+  max-width: 480px;
+  color: #757474;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.score__empty-detail {
+  max-width: 480px;
+  margin-top: -16px;
+  color: #757474;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.score__empty-button {
+  padding: 12px 30px;
+  border: none;
+  border-radius: 10px;
+  background-color: #26215c;
+  color: #fff;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.score__empty-button:hover {
+  box-shadow:
+    0 4px 8px rgba(0, 0, 0, 0.12),
+    0 1px 3px rgba(0, 0, 0, 0.08);
+  transform: translateY(-1px);
+}
+
 .skill-compare__wrapper {
   position: relative;
   margin-top: 20px;
@@ -215,8 +270,10 @@
   position: absolute;
   bottom: 0;
   left: 0;
-  z-index: 10000;
-  padding: 0 35px;
+  /* Below the modals and the floating bug-report button, which sits over the
+     right end of this bar - hence the extra padding there. */
+  z-index: 1;
+  padding: 0 100px 0 35px;
 }
 
 .score__footer-text {
@@ -243,6 +300,18 @@
   transform: translateY(-1px);
   transition: all 0.2s ease;
   cursor: pointer;
+}
+
+/* The simulation can't be redone for this job, so the button reads as a
+   status instead of the page's main action. */
+.score__footer-button--done {
+  border: 1px solid #26215c;
+  background-color: #ffffff;
+  color: #26215c;
+}
+
+.score__footer-link {
+  color: #26215c;
 }
 
 @media (max-width: 1200px) {
@@ -301,7 +370,7 @@
     width: 100%;
     height: auto;
     min-height: 80px;
-    padding: 16px 24px;
+    padding: 16px 100px 16px 24px;
     position: static;
     gap: 20px;
   }
@@ -348,6 +417,21 @@
     font-size: clamp(25px, 8vw, 31px);
     line-height: 1.2;
     text-align: left;
+  }
+
+  .score__job {
+    margin: -8px 0 12px;
+  }
+
+  .score__empty {
+    width: 100%;
+    margin: 48px auto;
+  }
+
+  .score__empty-button {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
   }
 
   .skill-compare__wrapper {
@@ -407,7 +491,8 @@
     box-sizing: border-box;
     width: 100%;
     height: auto;
-    padding: 20px 16px;
+    /* Room for the bug-report button below the full-width one. */
+    padding: 20px 16px 78px;
     position: static;
     flex-direction: column;
     gap: 14px;
