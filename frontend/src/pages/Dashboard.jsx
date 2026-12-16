@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import Header from "../components/layout/Header";
 import LoadingOverlay from "../components/ui/LoadingOverlay";
+import MoreItemsPopover from "../components/ui/MoreItemsPopover";
 import { listMatches } from "../services/api";
 import {
   createPassport,
@@ -23,6 +24,10 @@ const LEVEL_LABELS = {
 // compatibilidade" threshold used for the overall score elsewhere in the app.
 const ROLE_HIGHLIGHT_THRESHOLD = 70;
 
+// The AI often writes ten or more strengths and study points. Past this many,
+// the rest goes to a popover so the narrow column doesn't stretch the page.
+const VISIBLE_FEEDBACK_LIMIT = 3;
+
 function ScoreBar({ label, value }) {
   return (
     <div className="dashboard__score-bar">
@@ -30,6 +35,41 @@ function ScoreBar({ label, value }) {
       <div className="dashboard__score-bar-track">
         <div className="dashboard__score-bar-fill" style={{ width: `${value}%` }} />
       </div>
+    </div>
+  );
+}
+
+// One of the two lists on the right column. `tone` is "positive" or "warning".
+function FeedbackPanel({ title, icon, tone, items }) {
+  const hiddenItems = items.slice(VISIBLE_FEEDBACK_LIMIT);
+  const renderItem = (item) => (
+    <p
+      key={item}
+      className={`dashboard__panel-item dashboard__panel-item--${tone}`}
+    >
+      {item}
+    </p>
+  );
+
+  return (
+    <div className="dashboard__panel dashboard__panel--compact">
+      <h3 className="dashboard__panel-title">
+        <i
+          className={`ti ${icon} dashboard__panel-icon dashboard__panel-icon--${tone}`}
+          aria-hidden="true"
+        />
+        {title}
+      </h3>
+      {items.slice(0, VISIBLE_FEEDBACK_LIMIT).map(renderItem)}
+      {hiddenItems.length > 0 && (
+        <MoreItemsPopover
+          count={hiddenItems.length}
+          title={title}
+          className={`dashboard__more-button--${tone}`}
+        >
+          {hiddenItems.map(renderItem)}
+        </MoreItemsPopover>
+      )}
     </div>
   );
 }
@@ -208,35 +248,18 @@ export default function Dashboard() {
           </div>
 
           <div className="dashboard__column">
-            <div className="dashboard__panel dashboard__panel--compact">
-              <h3 className="dashboard__panel-title">
-                <i
-                  className="ti ti-check dashboard__panel-icon dashboard__panel-icon--positive"
-                  aria-hidden="true"
-                />
-                Pontos fortes
-              </h3>
-              {strengths.map((item) => (
-                <p key={item} className="dashboard__panel-item dashboard__panel-item--positive">
-                  {item}
-                </p>
-              ))}
-            </div>
-
-            <div className="dashboard__panel dashboard__panel--compact">
-              <h3 className="dashboard__panel-title">
-                <i
-                  className="ti ti-alert-triangle dashboard__panel-icon dashboard__panel-icon--warning"
-                  aria-hidden="true"
-                />
-                Pra estudar
-              </h3>
-              {developmentAreas.map((item) => (
-                <p key={item} className="dashboard__panel-item dashboard__panel-item--warning">
-                  {item}
-                </p>
-              ))}
-            </div>
+            <FeedbackPanel
+              title="Pontos fortes"
+              icon="ti-check"
+              tone="positive"
+              items={strengths}
+            />
+            <FeedbackPanel
+              title="Pra estudar"
+              icon="ti-alert-triangle"
+              tone="warning"
+              items={developmentAreas}
+            />
           </div>
         </div>
 

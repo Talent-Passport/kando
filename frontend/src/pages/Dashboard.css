@@ -144,12 +144,14 @@
   margin-bottom: 0;
 }
 
-.dashboard__panel-item--positive {
+.dashboard__panel-item--positive,
+.dashboard__more-button--positive {
   background-color: rgb(92%, 95%, 87%);
   color: rgb(79, 122, 79);
 }
 
-.dashboard__panel-item--warning {
+.dashboard__panel-item--warning,
+.dashboard__more-button--warning {
   background-color: rgb(98%, 93%, 85%);
   color: rgb(124, 102, 68);
 }
