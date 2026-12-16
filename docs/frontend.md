@@ -119,8 +119,10 @@ No logout, token, `user_id` e estados locais relacionados ao fluxo são removido
 - **Erros em comum:** `429` usa o `Retry-After` (`hooks/useRetryAfter.js`) e bloqueia o envio
   durante a contagem. Falha de rede ou `502/503/504` mostra o aviso de serviço indisponível e o
   botão vira "Tentar novamente" (`isServiceUnavailable` em `utils/errors.js`).
-- **Token na URL:** `vercel.json` aplica `Referrer-Policy: no-referrer` às duas rotas com
-  token de e-mail, e `index.html` repete a política para todo o app.
+- **Token na URL:** `frontend/vercel.json` aplica `Referrer-Policy: no-referrer` às duas rotas com
+  token de e-mail, e `index.html` repete a política para todo o app. O mesmo arquivo faz as
+  rotas abrirem direto, sem 404. Ele precisa ficar na pasta raiz do projeto na Vercel
+  (`frontend`), porque ela ignora os `vercel.json` de outras pastas.
 - **Configuração:** `VITE_GOOGLE_CLIENT_ID` no frontend e `GOOGLE_CLIENT_ID` no backend devem
   ser o mesmo client ID, e a origem do frontend precisa estar nas origens JavaScript
   autorizadas do cliente OAuth.

@@ -17,7 +17,7 @@
 
 | Recurso | Link |
 |---|---|
-| 🌐 Produto no ar | [kando-eta.vercel.app](https://kando-eta.vercel.app/) |
+| 🌐 Produto no ar | [talent-passport-kando.vercel.app](https://talent-passport-kando.vercel.app/) |
 | 📋 Pesquisa de mercado | [Dashboard da pesquisa](https://deialima.github.io/kando/Pesquisa%20de%20mercado.html) |
 | 💻 Documentação do frontend | [docs/frontend.md](docs/frontend.md) |
 | ⚙️ Documentação do backend | [docs/backend.md](docs/backend.md) |
@@ -54,7 +54,7 @@ nenhum recrutador alimentando a plataforma.
 
 
 > Veja o produto no ar em
-> [kando-eta.vercel.app](https://kando-eta.vercel.app/).*
+> [talent-passport-kando.vercel.app](https://talent-passport-kando.vercel.app/).*
 
 ## ✨ Funcionalidades
 
