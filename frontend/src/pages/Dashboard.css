@@ -303,6 +303,13 @@
     min-height: 120px;
   }
 
+  /* Single column: there is no neighbour to match the height of, so each
+     panel takes its own height. Sharing it (flex: 1) would squeeze the panel
+     with more text down to the size of the other one. */
+  .dashboard__column > .dashboard__panel {
+    flex: none;
+  }
+
   .dashboard__actions {
     margin-top: 4px;
   }
