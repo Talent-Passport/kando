@@ -39,6 +39,45 @@ function ScoreBar({ label, value }) {
   );
 }
 
+// One suggested role: how well it fits, why, and what is still missing.
+function SuggestedRole({ role }) {
+  return (
+    <div className="dashboard__role">
+      <div className="dashboard__role-row">
+        <div className="dashboard__role-heading">
+          <span className="dashboard__role-row-title">{role.title}</span>
+          {role.match !== null && (
+            <div className="dashboard__role-match">
+              <div className="dashboard__score-bar-track">
+                <div
+                  className="dashboard__score-bar-fill"
+                  style={{ width: `${role.match}%` }}
+                />
+              </div>
+              <span>{role.match}% compatível</span>
+            </div>
+          )}
+        </div>
+        <span
+          className={`dashboard__role-row-fit ${role.highlight ? "dashboard__role-row-fit--highlight" : ""}`}
+        >
+          {role.fit}
+        </span>
+      </div>
+      {role.missingSkills.length > 0 && (
+        <div className="dashboard__role-missing">
+          <span>Falta desenvolver:</span>
+          {role.missingSkills.map((skill) => (
+            <span key={skill} className="dashboard__role-skill">
+              {skill}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // One of the two lists on the right column. `tone` is "positive" or "warning".
 function FeedbackPanel({ title, icon, tone, items }) {
   const hiddenItems = items.slice(VISIBLE_FEEDBACK_LIMIT);
@@ -149,6 +188,8 @@ export default function Dashboard() {
           (recommendations.suggested_roles || []).map((role) => ({
             title: role.job_title,
             fit: role.rationale,
+            match: role.match_percentage ?? null,
+            missingSkills: role.missing_skills || [],
             highlight: (role.match_percentage ?? 0) >= ROLE_HIGHLIGHT_THRESHOLD,
           })),
         );
@@ -227,21 +268,11 @@ export default function Dashboard() {
               ))}
             </div>
 
-            <div className="dashboard__panel">
+            <div className="dashboard__panel dashboard__panel--roles">
               <h3 className="dashboard__panel-title">Cargos recomendados</h3>
               <div className="dashboard__role-list">
-                {suggestedRoles.map((role, i) => (
-                  <div
-                    key={role.title}
-                    className={`dashboard__role-row ${i < suggestedRoles.length - 1 ? "dashboard__role-row--divider" : ""}`}
-                  >
-                    <span className="dashboard__role-row-title">{role.title}</span>
-                    <span
-                      className={`dashboard__role-row-fit ${role.highlight ? "dashboard__role-row-fit--highlight" : ""}`}
-                    >
-                      {role.fit}
-                    </span>
-                  </div>
+                {suggestedRoles.map((role) => (
+                  <SuggestedRole key={role.title} role={role} />
                 ))}
               </div>
             </div>
