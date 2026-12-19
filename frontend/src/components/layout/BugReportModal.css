@@ -127,3 +127,9 @@
 .bug-report__submit-button:hover {
   transform: translateY(-2px);
 }
+
+.bug-report__submit-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+}

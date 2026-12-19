@@ -29,6 +29,7 @@ urlpatterns = [
     path("health/", health_check),
     path("admin/", admin.site.urls),
     path("api/", include("users.urls")),
+    path("api/", include("bug_reports.urls")),
     path("api/", include("jobs.urls")),
     path("api/", include("ai_core.urls")),
     path("api/", include("resumes.urls")),
