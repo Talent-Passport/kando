@@ -10,7 +10,10 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from textwrap import dedent
+from threading import Barrier
+import time
 from unittest.mock import MagicMock
 
 import httpx2
@@ -560,6 +563,32 @@ def test_clients_are_initialized_once_on_first_ai_call(monkeypatch):
     assert llm.clients == [first_client, second_client]
     assert first_client.chat.completions.create.call_count == 2
     second_client.chat.completions.create.assert_not_called()
+
+
+def test_clients_are_initialized_once_by_simultaneous_first_calls(monkeypatch):
+    """Parallel first calls, as gunicorn's threads make, share a single client pool."""
+    callers = 4
+    barrier = Barrier(callers)
+    client = make_fake_client([make_success_response() for _ in range(callers)])
+
+    def slow_create_client(_key):
+        time.sleep(0.05)
+        return client
+
+    factory = MagicMock(side_effect=slow_create_client)
+    monkeypatch.setattr(llm, "clients", [])
+    monkeypatch.setattr(llm, "API_KEYS", ["key1"])
+    monkeypatch.setattr(llm, "create_client", factory)
+
+    def first_call(_):
+        barrier.wait(timeout=5)
+        return llm.create_completion({"model": "test-model"})
+
+    with ThreadPoolExecutor(callers) as executor:
+        list(executor.map(first_call, range(callers)))
+
+    factory.assert_called_once_with("key1")
+    assert llm.clients == [client]
 
 
 def test_registration_and_login_work_without_openrouter_credentials():

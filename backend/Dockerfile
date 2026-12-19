@@ -18,4 +18,6 @@ ENV DJANGO_SECRET_KEY=build-time-placeholder \
 
 RUN python manage.py collectstatic --noinput
 
-CMD gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --timeout 240 --workers 1
+# Threads let other requests through while one waits for the AI, which takes up
+# to a minute; a second worker would double the memory instead.
+CMD gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --timeout 240 --workers 1 --threads 4
