@@ -17,6 +17,7 @@ class PromptSerializer(serializers.ModelSerializer):
             "id",
             "prompt_description",
             "prompt_detail",
+            "reasoning_effort",
             "version",
             "is_active",
             "created_at",
@@ -66,10 +67,14 @@ class PromptSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
-        """Publish a new version instead of a raw insert (append-only)."""
+        """Publish a new version instead of a raw insert (append-only).
+
+        A request without reasoning_effort keeps the one of the active version.
+        """
         prompt = Prompt.publish(
             validated_data["prompt_description"],
             validated_data["prompt_detail"],
+            reasoning_effort=validated_data.get("reasoning_effort"),
             is_active=validated_data.get("is_active", True),
         )[0]
         return prompt
@@ -83,6 +88,9 @@ class PromptSerializer(serializers.ModelSerializer):
         prompt = Prompt.publish(
             instance.prompt_description,
             validated_data.get("prompt_detail", instance.prompt_detail),
+            reasoning_effort=validated_data.get(
+                "reasoning_effort", instance.reasoning_effort
+            ),
             is_active=validated_data.get("is_active", instance.is_active),
         )[0]
         return prompt

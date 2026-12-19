@@ -9,6 +9,7 @@ one is rate-limited or rejected, and OPENROUTER_MODEL, which has no default in
 code and is set per environment (Render in production). OPENROUTER_PROVIDER
 (comma-separated, optional) restricts routing to the listed providers without
 fallback; when unset, OpenRouter picks any provider that supports the request.
+The reasoning effort is not an environment setting: it comes from each Prompt.
 Clients are initialized on the first AI call, so missing credentials or model
 do not prevent unrelated routes from loading.
 """
@@ -299,6 +300,9 @@ def run_prompt(
             "response_format": {"type": "json_object"},
             "extra_body": {"provider": provider_preferences},
         }
+        # An empty effort sends nothing, so the model keeps its own default.
+        if prompt_row.reasoning_effort:
+            request_kwargs["extra_body"]["reasoning"] = {"effort": prompt_row.reasoning_effort}
         # Omit temperature unless requested so strict routing can use models that lack it.
         if temperature is not None:
             request_kwargs["temperature"] = temperature
