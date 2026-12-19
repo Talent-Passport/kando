@@ -5,10 +5,10 @@ name: Keep backend and database awake
 # and queries the second.
 on:
   schedule:
-    # Every 8 minutes from 07:03 to 23:59 in Brasilia (the cron is in UTC).
-    # Sleeping overnight leaves room in Render's 750 free hours per month, and
-    # starting at minute 3 avoids GitHub's busiest moment, the top of the hour.
-    - cron: "3-59/8 0-2,10-23 * * *"
+    # Every 8 minutes, all day. This uses up to 744 of the 750 free hours per
+    # month that Render shares among all free services of the workspace.
+    # Starting at minute 3 avoids GitHub's busiest moment, the top of the hour.
+    - cron: "3-59/8 * * * *"
   workflow_dispatch:
 
 permissions: {}
