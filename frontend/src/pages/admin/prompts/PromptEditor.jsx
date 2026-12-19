@@ -21,7 +21,9 @@ import { extractErrorMessage } from "../../../utils/errors";
 import { checkPlaceholders } from "../../../utils/promptPlaceholders";
 import PlaceholderCheck from "./PlaceholderCheck";
 import PublishModal from "./PublishModal";
+import ReasoningField from "./ReasoningField";
 import VersionModal from "./VersionModal";
+import { reasoningLabel } from "./reasoningEffort";
 import { formatCharCount, formatDateTime } from "../format";
 import "./promptAdmin.css";
 
@@ -32,13 +34,15 @@ function requestErrorMessage(error, fallback) {
   return extractErrorMessage(error) || fallback;
 }
 
-// /admin/prompts/:key: edit the active version, browse the history, and
-// publish or restore through PublishModal. Every publication is a new version.
+// /admin/prompts/:key: edit the active version (its text and reasoning level),
+// browse the history, and publish or restore through PublishModal. Every
+// publication is a new version.
 export default function PromptEditor() {
   const { key } = useParams();
   const [spec, setSpec] = useState(null);
   const [versions, setVersions] = useState([]);
   const [draft, setDraft] = useState("");
+  const [draftEffort, setDraftEffort] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -49,15 +53,21 @@ export default function PromptEditor() {
 
   const active = versions.find((version) => version.is_active) || null;
   const activeText = active?.prompt_detail ?? "";
+  const activeEffort = active?.reasoning_effort ?? "";
   const expected = useMemo(() => spec?.placeholders ?? [], [spec]);
   const draftCheck = useMemo(() => checkPlaceholders(draft, expected), [draft, expected]);
   const pendingCheck = useMemo(
     () => checkPlaceholders(pending?.text ?? "", expected),
     [pending, expected],
   );
-  const isDirty = draft !== activeText;
+  const isDirty = draft !== activeText || draftEffort !== activeEffort;
 
-  // Loads the catalog entry and the versions; returns the new active text.
+  const resetDraft = useCallback((version) => {
+    setDraft(version?.prompt_detail ?? "");
+    setDraftEffort(version?.reasoning_effort ?? "");
+  }, []);
+
+  // Loads the catalog entry and the versions; returns the active version.
   const load = useCallback(async () => {
     const [catalogResponse, versionsResponse] = await Promise.all([
       getPromptCatalog(),
@@ -66,7 +76,7 @@ export default function PromptEditor() {
     const rows = versionsResponse.data || [];
     setSpec((catalogResponse.data || []).find((item) => item.key === key) || null);
     setVersions(rows);
-    return rows.find((row) => row.is_active)?.prompt_detail ?? "";
+    return rows.find((row) => row.is_active) || null;
   }, [key]);
 
   useEffect(() => {
@@ -75,8 +85,8 @@ export default function PromptEditor() {
     setLoadError(null);
     setNotice(null);
     load()
-      .then((text) => {
-        if (!cancelled) setDraft(text);
+      .then((version) => {
+        if (!cancelled) resetDraft(version);
       })
       .catch((error) => {
         if (!cancelled) {
@@ -89,7 +99,7 @@ export default function PromptEditor() {
     return () => {
       cancelled = true;
     };
-  }, [load]);
+  }, [load, resetDraft]);
 
   // Warn before closing or reloading the tab with unpublished edits.
   useEffect(() => {
@@ -111,6 +121,7 @@ export default function PromptEditor() {
     setViewing(null);
     openPublish({
       text: version.prompt_detail,
+      effort: version.reasoning_effort ?? "",
       title: `Restaurar a v${version.version} como nova versão`,
       discardsDraft: isDirty,
     });
@@ -120,13 +131,15 @@ export default function PromptEditor() {
     setPublishing(true);
     setPublishError(null);
     try {
-      const response = await publishPrompt(key, pending.text);
+      const response = await publishPrompt(key, {
+        text: pending.text,
+        reasoningEffort: pending.effort,
+      });
       const published = response.data;
-      const text = await load();
-      setDraft(text);
+      resetDraft(await load());
       setNotice(
         active && published.version === active.version
-          ? { color: "blue", message: `O texto já era o da versão ativa (v${published.version}).` }
+          ? { color: "blue", message: `Nada mudou em relação à versão ativa (v${published.version}).` }
           : { color: "green", message: `Versão v${published.version} publicada e ativa.` },
       );
       setPending(null);
@@ -208,6 +221,7 @@ export default function PromptEditor() {
                   {isDirty && " · alterado"}
                 </Text>
               </Group>
+              <ReasoningField value={draftEffort} onChange={setDraftEffort} />
               <Textarea
                 aria-label="Texto do prompt"
                 value={draft}
@@ -225,10 +239,10 @@ export default function PromptEditor() {
                 }}
               />
               <PlaceholderCheck check={draftCheck} />
-              <Group justify="flex-end">
+              <Group justify="flex-end" className="prompt-editor__actions">
                 <Button
                   variant="default"
-                  onClick={() => setDraft(activeText)}
+                  onClick={() => resetDraft(active)}
                   disabled={!isDirty}
                 >
                   Descartar alterações
@@ -238,6 +252,7 @@ export default function PromptEditor() {
                   onClick={() =>
                     openPublish({
                       text: draft,
+                      effort: draftEffort,
                       title: active ? "Publicar nova versão" : "Publicar a primeira versão",
                       discardsDraft: false,
                     })
@@ -284,6 +299,11 @@ export default function PromptEditor() {
                           {formatDateTime(version.created_at)}
                         </Text>
                       </Group>
+                      {version.reasoning_effort && (
+                        <Text size="xs" c="dimmed">
+                          Raciocínio: {reasoningLabel(version.reasoning_effort)}
+                        </Text>
+                      )}
                     </UnstyledButton>
                   ))}
                 </Stack>
@@ -296,6 +316,7 @@ export default function PromptEditor() {
       <VersionModal
         version={viewing}
         activeText={activeText}
+        activeEffort={activeEffort}
         onRestore={handleRestore}
         onClose={() => setViewing(null)}
       />
@@ -304,6 +325,8 @@ export default function PromptEditor() {
         title={pending?.title}
         activeText={activeText}
         nextText={pending?.text ?? ""}
+        activeEffort={activeEffort}
+        nextEffort={pending?.effort ?? ""}
         check={pendingCheck}
         discardsDraft={pending?.discardsDraft}
         publishing={publishing}

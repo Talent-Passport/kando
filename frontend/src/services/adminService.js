@@ -39,15 +39,17 @@ export const getPromptVersions = (key) => {
 };
 
 /**
- * Publishes `text` as the new active version of `key`. The backend keeps the
- * old versions and refuses a text that drops a variable the code fills in.
+ * Publishes a new active version of `key`. The backend keeps the old versions
+ * and refuses a text that drops a variable the code fills in.
  * @param {string} key
- * @param {string} text
+ * @param {{ text: string, reasoningEffort: string }} version `reasoningEffort`
+ *   is a value of REASONING_LEVELS; empty means the model's default.
  */
-export const publishPrompt = (key, text) => {
+export const publishPrompt = (key, { text, reasoningEffort }) => {
   return apiClient.post("/prompts/create/", {
     prompt_description: key,
     prompt_detail: text,
+    reasoning_effort: reasoningEffort,
     is_active: true,
   });
 };

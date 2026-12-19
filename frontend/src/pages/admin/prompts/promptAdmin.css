@@ -67,6 +67,20 @@
   overflow-wrap: anywhere;
 }
 
+/* Keeps the buttons in view while the text is longer than the window, so a
+   change of reasoning level can be published without scrolling. Not on narrow
+   screens, where the bug report button floats over the same corner. */
+@media (min-width: 75em) {
+  .prompt-editor__actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding-block: 12px;
+    margin-block: -12px;
+    background-color: white;
+  }
+}
+
 .prompt-history__item {
   display: block;
   width: 100%;

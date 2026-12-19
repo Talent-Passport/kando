@@ -29,7 +29,7 @@ export const adminSections = [
     path: "prompts",
     label: "Prompts",
     description:
-      "Textos enviados à IA em cada etapa do fluxo. Edite, compare e restaure versões.",
+      "Textos e nível de raciocínio da IA em cada etapa do fluxo. Edite, compare e restaure versões.",
     icon: ChatCenteredText,
     Component: PromptList,
     children: [{ path: ":key", Component: PromptEditor }],
