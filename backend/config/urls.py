@@ -30,9 +30,10 @@ def health_check(request):
 def database_health_check(request):
     """Return 200 after a light query, so a ping also counts as database activity.
 
-    Called on a schedule by .github/workflows/keep-awake.yml: Render's free plan
-    sleeps without traffic and Supabase's pauses without queries. A database
-    failure is left unhandled on purpose, so the scheduled run fails and warns.
+    Called every 5 minutes by a Google Apps Script kept outside this repository:
+    Render's free plan sleeps without traffic and Supabase's pauses without
+    queries. A database failure is left unhandled on purpose, so the script
+    sees the error and warns.
     """
     Prompt.objects.exists()
     return HttpResponse("OK")
