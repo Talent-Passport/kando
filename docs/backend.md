@@ -109,13 +109,13 @@ Somente contas ativas com senha local recebem o e-mail. O link aponta para
 os dois valores da URL junto com a nova senha. A alteração invalida o link.
 Contas criadas pelo Google recuperam o acesso pela própria conta Google.
 
-Antes de iniciar o backend atualizado, instale as dependências. No ambiente com
-o histórico de migrations do banco, gere e aplique a migration de `users`.
+Antes de iniciar o backend atualizado, instale as dependências. Confira o histórico
+de migrations de `users` do banco conforme a seção Migrations antes de aplicá-las.
 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py makemigrations users
+python manage.py showmigrations users bug_reports
 python manage.py migrate
 ```
 
@@ -315,14 +315,54 @@ Pré-requisitos para gerar um Passport: currículo e vaga normalizados, matching
 | `GET` | `/api/prompts/<uuid>/` | Consulta prompt |
 | `PUT/PATCH` | `/api/prompts/<uuid>/update/` | Atualiza prompt |
 
+## Reporte de erros
+
+`POST /api/bug-reports/` recebe `multipart/form-data`: `title` (obrigatório,
+até 200 caracteres), `description` (opcional, até 5.000), `contact_email`
+(opcional) e `screenshot` (opcional, PNG/JPEG/WebP de até 5 MiB). Responde
+`201` com `{ "id": "<uuid>" }` após salvar o reporte e, quando enviada, a
+imagem. Uma sessão JWT válida vincula o usuário; sem token o reporte é anônimo.
+Um token inválido recebe `401`, permitindo ao usuário escolher enviar
+anonimamente. Validações retornam `400`, excesso de envios retorna `429` e
+falha no armazenamento da imagem retorna `503`. O limite é de 5 envios por
+hora por usuário autenticado ou por IP anônimo, usando o cache padrão do Django;
+configure cache compartilhado se houver múltiplos processos ou instâncias.
+
+Para habilitar imagens, crie no Supabase Storage um bucket **privado** chamado
+`bug-reports`, limitado a 5 MiB e aos tipos `image/png`, `image/jpeg` e
+`image/webp`. O limite global do projeto deve ser pelo menos 5 MiB. Configure
+no ambiente do **backend**, nunca no frontend:
+
+```env
+SUPABASE_URL=https://<project-ref>.supabase.co
+SUPABASE_SECRET_KEY=<chave-secreta-do-servidor>
+BUG_REPORT_STORAGE_BUCKET=bug-reports
+```
+
+O backend envia a chave no cabeçalho `apikey` e acessa o bucket sem expor a
+chave ao navegador. Não crie políticas públicas para o bucket. Sem configuração
+do bucket, reportes sem imagens continuam disponíveis; reportes com imagens
+falham com `503`. No Django admin, usuários com permissão de visualização de
+`bug report` podem consultar os reportes e gerar um link de imagem válido por
+cinco minutos. A tela é somente leitura; exclusão não é oferecida, evitando
+órfãos no bucket. Verifique no deploy o upload e a visualização com uma imagem
+real, pois os testes usam um serviço de armazenamento simulado.
+
 ## Migrations
 
-Os arquivos gerados de migration são ignorados pelo Git. Para um banco novo,
-rode `python manage.py makemigrations` antes de `python manage.py migrate`. Para
-atualizar um banco existente, mantenha os arquivos de migration já aplicados e
-gere a próxima migration a partir desse histórico. Recriar uma migration inicial
-em um checkout limpo pode deixar de aplicar a nova coluna `google_sub` se o banco
-já tiver registrado essa migration como aplicada.
+As migrations de `users` e `bug_reports` estão versionadas; as demais continuam
+ignoradas, conforme a prática existente do projeto. As migrations de `users`
+foram recuperadas do histórico local disponível e precisam ser comparadas com
+o histórico e o esquema reais do banco antes de qualquer deploy. Execute
+`python manage.py showmigrations users bug_reports` no ambiente de destino e
+revise diferenças: nomes registrados como aplicados não garantem que o conteúdo
+ou esquema correspondam. Se houver divergência, reconcilie com o histórico real;
+não recrie migrations iniciais nem use `--fake` sem verificação.
+
+Para um banco novo, execute `python manage.py makemigrations` para gerar as
+migrations dos demais apps e depois `python manage.py migrate`. Para um banco já
+existente, preserve seus arquivos de migration históricos e aplique a nova
+migration de `bug_reports` depois de verificar a compatibilidade.
 
 ## Estado do código
 

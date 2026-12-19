@@ -130,3 +130,8 @@ export const createMatch = (resumeId, jobId) => {
 export const listMatches = () => {
   return apiClient.get(`/matching/`);
 };
+
+/** Submit a bug report; an explicit anonymous retry never sends a stale token. */
+export const createBugReport = (formData, { anonymous = false } = {}) => {
+  return (anonymous ? publicApiClient : apiClient).post("/bug-reports/", formData);
+};

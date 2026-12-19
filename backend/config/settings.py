@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "passports",
     "matching",
     "assessments",
+    "bug_reports",
 ]
 
 MIDDLEWARE = [
@@ -192,6 +193,11 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Media files (user-uploaded content, e.g. temporary PDF uploads)
 MEDIA_ROOT = BASE_DIR / "media"
 
+# Private Supabase Storage for bug report screenshots.
+BUG_REPORT_STORAGE_URL = os.environ.get("SUPABASE_URL", "").strip()
+BUG_REPORT_STORAGE_SECRET = os.environ.get("SUPABASE_SECRET_KEY", "").strip()
+BUG_REPORT_STORAGE_BUCKET = os.environ.get("BUG_REPORT_STORAGE_BUCKET", "bug-reports").strip()
+
 
 # Custom user model
 # https://docs.djangoproject.com/en/6.0/topics/auth/customizing/#substituting-a-custom-user-model
@@ -211,6 +217,7 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_THROTTLE_RATES": {
         "signup": "10/min",
+        "bug-report": "5/hour",
         "google-login": "20/min",
         "email-verification-request": "5/min",
         "email-verification-confirm": "10/min",

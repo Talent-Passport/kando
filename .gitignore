@@ -12,6 +12,10 @@ venv/
 db.sqlite3
 media/
 **/migrations/
+!backend/users/migrations/
+!backend/users/migrations/*.py
+!backend/bug_reports/migrations/
+!backend/bug_reports/migrations/*.py
 
 # Environment variables
 .env
