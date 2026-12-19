@@ -7,6 +7,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from users.permissions import target_user
+
 from .models import CandidatePreparationSelfAssessment, TalentPassport
 from .serializers import (
     CandidatePreparationSelfAssessmentSerializer,
@@ -23,7 +25,8 @@ logger = logging.getLogger(__name__)
 class TalentPassportListCreateView(APIView):
     """List the authenticated user's Talent Passports or generate a new one.
 
-    GET returns only passports owned by the authenticated user.
+    GET returns only passports owned by the authenticated user, or by the user
+    given in ``user_id`` when the requester is an admin.
 
     POST accepts a resume_id and a job_id, both of which must belong to the
     authenticated user and already have a successful normalization, plus a
@@ -35,8 +38,8 @@ class TalentPassportListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        """Return all Talent Passports owned by the authenticated user."""
-        passports = TalentPassport.objects.filter(user=request.user)
+        """Return all Talent Passports owned by the target user."""
+        passports = TalentPassport.objects.filter(user=target_user(request))
 
         serializer = TalentPassportSerializer(passports, many=True)
 
@@ -116,15 +119,28 @@ class CandidatePreparationSelfAssessmentView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        """Return the self-assessment for one owned (resume, job_posting) pair."""
+        """Return the self-assessment for one owned (resume, job_posting) pair.
+
+        An admin passing only ``user_id`` gets every self-assessment of that
+        user instead. The list is what links a resume to a job posting when
+        the flow stopped before the match.
+        """
+        owner = target_user(request)
+        params = request.query_params
+        if "user_id" in params and not {"resume_id", "job_id"} & set(params):
+            serializer = CandidatePreparationSelfAssessmentSerializer(
+                owner.preparation_self_assessments.all(), many=True
+            )
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
         query_serializer = CandidatePreparationSelfAssessmentQuerySerializer(
-            data=request.query_params
+            data=params
         )
         query_serializer.is_valid(raise_exception=True)
         query = query_serializer.validated_data
 
         self_assessment = CandidatePreparationSelfAssessment.objects.filter(
-            user=request.user,
+            user=owner,
             resume_id=query["resume_id"],
             job_posting_id=query["job_id"],
         ).first()

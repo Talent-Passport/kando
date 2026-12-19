@@ -16,10 +16,11 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from .activity import with_activity
 from .auth_email import auth_frontend_url, send_email_verification
 from .models import User
 from .permissions import IsSelfOrAdmin
-from .serializers import UserSerializer, LoginSerializer
+from .serializers import AdminUserListSerializer, LoginSerializer, UserSerializer
 
 logger = logging.getLogger(__name__)
 
@@ -82,10 +83,10 @@ class LoginView(APIView):
 
 
 class UserListView(generics.ListAPIView):
-    """List all users, newest first (admin only)."""
+    """List all users with their progress totals, newest first (admin only)."""
 
-    queryset = User.objects.all().order_by("-date_joined")
-    serializer_class = UserSerializer
+    queryset = with_activity(User.objects.all()).order_by("-date_joined")
+    serializer_class = AdminUserListSerializer
     permission_classes = [IsAdminUser]
 
 

@@ -5,6 +5,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from users.permissions import target_user
+
 from .models import Assessment, AssessmentResult
 from .serializers import (
     AssessmentGradeRequestSerializer,
@@ -18,7 +20,8 @@ from .services.score_aggregation import grade_assessment
 class AssessmentListCreateView(APIView):
     """List the authenticated user's assessments or generate a new one.
 
-    GET returns only assessments for resumes owned by the authenticated user.
+    GET returns only assessments for resumes owned by the authenticated user,
+    or by the user given in ``user_id`` when the requester is an admin.
 
     POST accepts a resume_id and a job_id, both of which must belong to the
     authenticated user and already have a successful normalization. Generating
@@ -29,8 +32,8 @@ class AssessmentListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        """Return all assessments owned by the authenticated user."""
-        assessments = Assessment.objects.filter(resume__submitted_by=request.user)
+        """Return all assessments owned by the target user."""
+        assessments = Assessment.objects.filter(resume__submitted_by=target_user(request))
 
         serializer = AssessmentSerializer(assessments, many=True)
 

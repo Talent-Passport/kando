@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ai_core.llm import LLMCreditsError
+from users.permissions import target_user
 
 from .models import ResumeSubmission, ResumeNormalization
 from .serializers import ResumeSerializer, validate_resume_text
@@ -25,7 +26,8 @@ from .services.pdf_extraction import (
 class ResumeListCreateView(APIView):
     """List the authenticated user's resumes or create a new resume.
 
-    GET returns only resumes owned by the authenticated user.
+    GET returns only resumes owned by the authenticated user, or by the user
+    given in ``user_id`` when the requester is an admin.
 
     POST accepts either raw text or a PDF. For PDF submissions, the text is
     extracted before the resume is normalized by the LLM. The resume and
@@ -38,9 +40,9 @@ class ResumeListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        """Return all resumes owned by the authenticated user."""
+        """Return all resumes owned by the target user."""
         resumes = ResumeSubmission.objects.filter(
-            submitted_by=request.user
+            submitted_by=target_user(request)
         )
 
         serializer = ResumeSerializer(

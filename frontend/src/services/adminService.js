@@ -2,6 +2,32 @@ import { apiClient } from "./api";
 
 // Admin-only endpoints (the backend checks is_staff on every call).
 
+/** Every account with its totals per step, newest first. */
+export const getUsers = () => {
+  return apiClient.get("/users/");
+};
+
+/**
+ * Everything one user has in each step of the process, read from the same
+ * list endpoints the site uses plus `user_id`. GET only: nothing here
+ * generates a passport or calls the AI.
+ * @param {string} userId
+ */
+export const getUserRecords = async (userId) => {
+  const list = async (path) =>
+    (await apiClient.get(path, { params: { user_id: userId } })).data || [];
+  const [resumes, jobPostings, matches, assessments, passports, selfAssessments] =
+    await Promise.all([
+      list("/resumes/"),
+      list("/job-postings/"),
+      list("/matching/"),
+      list("/assessments/"),
+      list("/passports/"),
+      list("/passports/waiting-readiness/"),
+    ]);
+  return { resumes, jobPostings, matches, assessments, passports, selfAssessments };
+};
+
 /** Summary of every prompt (name, variables, active version), without the texts. */
 export const getPromptCatalog = () => {
   return apiClient.get("/prompts/catalog/");

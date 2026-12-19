@@ -179,6 +179,40 @@ class UserSerializer(serializers.ModelSerializer):
         return instance
 
 
+class AdminUserListSerializer(UserSerializer):
+    """Add account status and per-step totals to each user in the admin list.
+
+    Kept apart from ``UserSerializer`` because that one also answers public
+    registration. The totals are annotated by ``users.activity.with_activity``.
+    """
+
+    submissions_count = serializers.IntegerField(read_only=True)
+    matches_count = serializers.IntegerField(read_only=True)
+    assessments_count = serializers.IntegerField(read_only=True)
+    graded_assessments_count = serializers.IntegerField(read_only=True)
+    passports_count = serializers.IntegerField(read_only=True)
+    study_tracks_count = serializers.IntegerField(read_only=True)
+    failures_count = serializers.IntegerField(read_only=True)
+    last_activity_at = serializers.DateTimeField(read_only=True)
+
+    class Meta(UserSerializer.Meta):
+        """Extend the base user fields."""
+
+        fields = [
+            *UserSerializer.Meta.fields,
+            "email_verification_pending",
+            "submissions_count",
+            "matches_count",
+            "assessments_count",
+            "graded_assessments_count",
+            "passports_count",
+            "study_tracks_count",
+            "failures_count",
+            "last_activity_at",
+        ]
+        read_only_fields = [*UserSerializer.Meta.read_only_fields, "email_verification_pending"]
+
+
 class LoginSerializer(serializers.Serializer):  # pylint: disable=abstract-method
     """Validate login credentials only (email and password)."""
 

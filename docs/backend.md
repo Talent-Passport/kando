@@ -239,6 +239,30 @@ Os critérios de validação e rollback estão em [Operação da camada de IA](a
 | `PUT/PATCH` | `/api/users/<uuid>/update/` |
 | `DELETE` | `/api/users/<uuid>/delete/` |
 
+`GET /api/users/` é só para admin. Cada usuário vem com `email_verification_pending`, os
+totais por etapa (`submissions_count`, `matches_count`, `assessments_count`,
+`graded_assessments_count`, `passports_count`, `study_tracks_count`), `failures_count`
+(registros com `success=False` em qualquer etapa) e `last_activity_at`. Os totais são
+calculados em `users/activity.py`, em uma única consulta.
+
+#### Ler os dados de outro usuário
+
+As rotas de lista devolvem só os dados de quem está logado. Um admin (`is_staff`) pode
+passar `?user_id=<uuid>` para ler os dados de outra pessoa:
+
+- `GET /api/resumes/`
+- `GET /api/job-postings/`
+- `GET /api/matching/`
+- `GET /api/assessments/`
+- `GET /api/passports/`
+- `GET /api/passports/waiting-readiness/`: só com `user_id`, devolve todas as autoavaliações da
+  pessoa. É essa lista que liga o currículo à vaga quando o fluxo parou antes do matching.
+
+Quem não é admin recebe `403` ao usar o parâmetro, e um id que não existe recebe `404`. O
+parâmetro vale só para essas listas: `POST`, `DELETE` e as rotas de detalhe continuam
+restritos a quem está logado. Uma rota de lista nova deve usar `target_user(request)`, de
+`users/permissions.py`.
+
 ### Currículos e vagas
 
 | Método | Rota | Corpo principal |

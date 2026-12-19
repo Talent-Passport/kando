@@ -1,0 +1,186 @@
+/* Funnel: one row per stage, a thin bar from a shared left edge and the count
+   right after its end. */
+.users-funnel {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.users-funnel__row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.users-funnel__track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Room for the count after a full-width bar. */
+  padding-right: 32px;
+}
+
+.users-funnel__bar {
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 0 4px 4px 0;
+  background-color: var(--mantine-color-indigo-6);
+}
+
+.users-funnel__row:hover .users-funnel__bar {
+  background-color: var(--mantine-color-indigo-8);
+}
+
+.users-funnel__count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* Steps of a flow, as a wrapping row of labelled states. */
+.flow-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.flow-steps__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.step-status {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.step-status--done {
+  color: var(--mantine-color-teal-8);
+}
+
+.step-status--failed {
+  color: var(--mantine-color-red-7);
+}
+
+.step-status--pending {
+  color: var(--mantine-color-gray-5);
+}
+
+.flow-steps__item--pending {
+  color: var(--mantine-color-gray-6);
+}
+
+.flow-steps__item--failed {
+  color: var(--mantine-color-red-8);
+  font-weight: 600;
+}
+
+/* The whole card opens the flow, but only the title is the link, so screen
+   readers announce a short name. */
+.flow-card {
+  position: relative;
+}
+
+.flow-card:hover {
+  border-color: var(--mantine-color-indigo-4);
+}
+
+.flow-card__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.flow-card:focus-within {
+  outline: 2px solid var(--mantine-color-indigo-5);
+  outline-offset: 1px;
+}
+
+.flow-card__link:focus-visible {
+  outline: none;
+}
+
+.flow-source {
+  max-height: 75vh;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--mantine-color-gray-3);
+  border-radius: var(--mantine-radius-sm);
+  background-color: white;
+  font-family: inherit;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.flow-source--json {
+  max-height: 60vh;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 12px;
+}
+
+/* Stacked layout: a shorter box, so it does not trap the page scroll. */
+@media (max-width: 61.99em) {
+  .flow-source {
+    max-height: 45vh;
+  }
+}
+
+/* Sets the person's words apart from the AI's in each question. */
+.flow-answer {
+  padding: 8px 12px;
+  border-left: 3px solid var(--mantine-color-indigo-4);
+  background-color: var(--mantine-color-indigo-0);
+}
+
+/* Text typed by people or by the AI keeps its line breaks. */
+.flow-prose {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.flow-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+.flow-list li + li {
+  margin-top: 4px;
+}
+
+/* Badges hold whole phrases from the AI: let them wrap instead of cutting. */
+.flow-badge {
+  height: auto;
+  max-width: 100%;
+  padding-block: 2px;
+}
+
+.flow-badge .mantine-Badge-label {
+  white-space: normal;
+  text-align: left;
+}
+
+/* On /talent-passport the loading overlay covers the whole screen. Here the
+   certificate is one block of the tab, so the overlay stays inside it. */
+.flow-certificate {
+  min-height: 160px;
+}
+
+.flow-certificate .passport-certificate__overlay {
+  position: static;
+  width: auto;
+  height: 160px;
+}
