@@ -228,7 +228,7 @@ Os critérios de validação e rollback estão em [Operação da camada de IA](a
 | Método | Rota | Finalidade |
 |---|---|---|
 | `GET` | `/health/` | Health check público para monitoramento e deploy |
-| `GET` | `/health/db/` | Health check público que também consulta o banco |
+| `GET` | `/health/db/` | Health check público que também consulta o banco; chamado a cada 8 minutos por `.github/workflows/keep-awake.yml` para o Render e o Supabase não pausarem |
 | `*` | `/admin/` | Admin padrão do Django |
 
 ### Usuários

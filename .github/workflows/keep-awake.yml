@@ -1,0 +1,31 @@
+name: Keep backend and database awake
+
+# Render's free plan sleeps after 15 minutes without traffic, and Supabase's
+# pauses projects with too few queries in a week. /health/db/ wakes the first
+# and queries the second.
+on:
+  schedule:
+    # Every 8 minutes from 07:03 to 23:59 in Brasilia (the cron is in UTC).
+    # Sleeping overnight leaves room in Render's 750 free hours per month, and
+    # starting at minute 3 avoids GitHub's busiest moment, the top of the hour.
+    - cron: "3-59/8 0-2,10-23 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-awake
+
+jobs:
+  ping:
+    if: github.repository == 'Talent-Passport/kando'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      # The retries cover the minute Render takes to wake up.
+      - name: Call the backend health check
+        run: >-
+          curl --fail --silent --show-error --output /dev/null
+          --write-out 'HTTP %{http_code} in %{time_total}s\n'
+          --max-time 90 --retry 4 --retry-delay 30 --retry-all-errors
+          https://talent-passport.onrender.com/health/db/
