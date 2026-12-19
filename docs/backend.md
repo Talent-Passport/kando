@@ -228,6 +228,7 @@ Os critérios de validação e rollback estão em [Operação da camada de IA](a
 | Método | Rota | Finalidade |
 |---|---|---|
 | `GET` | `/health/` | Health check público para monitoramento e deploy |
+| `GET` | `/health/db/` | Health check público que também consulta o banco |
 | `*` | `/admin/` | Admin padrão do Django |
 
 ### Usuários

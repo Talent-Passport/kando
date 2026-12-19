@@ -19,14 +19,28 @@ from django.contrib import admin
 from django.http import HttpResponse
 from django.urls import include, path
 
+from ai_core.models import Prompt
+
 
 def health_check(request):
     """Return 200 immediately for Render's port-detection probe."""
     return HttpResponse("OK")
 
 
+def database_health_check(request):
+    """Return 200 after a light query, so a ping also counts as database activity.
+
+    Called on a schedule by .github/workflows/keep-awake.yml: Render's free plan
+    sleeps without traffic and Supabase's pauses without queries. A database
+    failure is left unhandled on purpose, so the scheduled run fails and warns.
+    """
+    Prompt.objects.exists()
+    return HttpResponse("OK")
+
+
 urlpatterns = [
     path("health/", health_check),
+    path("health/db/", database_health_check),
     path("admin/", admin.site.urls),
     path("api/", include("users.urls")),
     path("api/", include("jobs.urls")),
