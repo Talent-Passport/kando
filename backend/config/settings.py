@@ -97,6 +97,7 @@ EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "True") == "True"
 EMAIL_USE_SSL = os.environ.get("EMAIL_USE_SSL", "False") == "True"
 EMAIL_TIMEOUT = 10
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
 
 ROOT_URLCONF = "config.urls"
 
