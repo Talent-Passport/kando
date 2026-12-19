@@ -1,4 +1,4 @@
-import { Text } from "@mantine/core";
+import { Alert, Text } from "@mantine/core";
 import { labelOf, toList, toNumber, toObject, toText } from "../aiData";
 import { Field, Prose, Section } from "./parts";
 
@@ -11,6 +11,11 @@ export default function TrackPanel({ flow }) {
 
   return (
     <>
+      {track.error_message && (
+        <Alert color="yellow" title="Trilha criada com conteúdo alternativo">
+          A narrativa gerada pela IA falhou. A trilha continua disponível. Detalhes: {track.error_message}
+        </Alert>
+      )}
       <Section title={toText(track.title) ?? "Trilha de estudo"}>
         <Prose value={track.introduction} />
       </Section>
