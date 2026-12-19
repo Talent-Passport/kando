@@ -141,14 +141,41 @@ lista de variáveis que o serviço preenche. O backend recusa (400) uma versão 
 dessas variáveis. Sem a trava, o `safe_substitute` mandaria o `$variavel` literal para a IA.
 Endpoints usados:
 
-- `GET /api/prompts/catalog/`: resumo por prompt (versão ativa, número de versões,
-  variáveis), sem os textos.
+- `GET /api/prompts/catalog/`: resumo por prompt (versão ativa, nível de raciocínio,
+  número de versões, variáveis), sem os textos.
 - `GET /api/prompts/?prompt_description=<chave>`: histórico de um prompt.
 - `POST /api/prompts/create/`: publica uma versão nova (também usado para restaurar).
 
 > **Mantenha o catálogo em dia.** Ao mudar o `PROMPT_KEY` de um serviço ou as variáveis
 > que ele passa para `run_prompt_safe`, atualize `prompt_catalog.py`. Um teste confere que
 > todo `PROMPT_KEY` está no catálogo; as variáveis não são conferidas automaticamente.
+
+### Nível de raciocínio por prompt
+
+Cada versão de um prompt guarda, ao lado do texto, quanto o modelo raciocina antes de
+responder (`Prompt.reasoning_effort`). O raciocínio não aparece na resposta, mas é cobrado
+como saída e ocupa tempo da chamada. O nível também é editado em `/admin/prompts`.
+
+| Valor | No painel |
+|---|---|
+| vazio | Padrão do modelo (`medium` no Claude Haiku 5.5) |
+| `none` | Desligado |
+| `low`, `medium`, `high`, `xhigh`, `max` | Baixo, Médio, Alto, Muito alto, Máximo |
+
+- `run_prompt` envia o valor ao OpenRouter como `reasoning: {"effort": ...}`. Com o valor
+  vazio, nada é enviado.
+- Mudar só o nível também publica uma versão nova. Como `PromptCallMetadata` registra a
+  versão de cada chamada, dá para comparar duração e tokens antes e depois da mudança.
+- `Prompt.publish()` sem `reasoning_effort` mantém o nível da versão ativa; com `""`, volta
+  ao padrão do modelo.
+- Do `high` para cima, a chamada pode passar do limite de tempo (60 segundos, ou 30 na
+  correção das respostas) e falhar. O painel avisa antes de publicar.
+
+> **O nível fica no banco, e o modelo, no ambiente.** Como as chamadas usam
+> `require_parameters`, um `OPENROUTER_MODEL` sem suporte a raciocínio, ou ao nível
+> escolhido, recusa a chamada com erro de configuração. Isso afeta quem usa outro modelo
+> localmente com o banco compartilhado. Confira o campo `reasoning` do modelo em
+> `https://openrouter.ai/api/v1/models` antes de trocar.
 
 ## Operação da camada de IA
 

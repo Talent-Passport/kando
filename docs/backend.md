@@ -315,6 +315,11 @@ Pré-requisitos para gerar um Passport: currículo e vaga normalizados, matching
 | `GET` | `/api/prompts/<uuid>/` | Consulta prompt |
 | `PUT/PATCH` | `/api/prompts/<uuid>/update/` | Atualiza prompt |
 
+`reasoning_effort` é opcional na criação e na atualização: `none`, `low`, `medium`,
+`high`, `xhigh`, `max` ou vazio (padrão do modelo). Sem o campo, a criação mantém o nível
+da versão ativa. Detalhes em
+[Nível de raciocínio por prompt](ai.md#nível-de-raciocínio-por-prompt).
+
 ## Reporte de erros
 
 `POST /api/bug-reports/` recebe `multipart/form-data`: `title` (obrigatório,
@@ -363,6 +368,12 @@ Para um banco novo, execute `python manage.py makemigrations` para gerar as
 migrations dos demais apps e depois `python manage.py migrate`. Para um banco já
 existente, preserve seus arquivos de migration históricos e aplique a nova
 migration de `bug_reports` depois de verificar a compatibilidade.
+
+A coluna `prompts.reasoning_effort` precisa existir antes do deploy do código que a usa:
+sem ela, toda chamada de IA falha. No Supabase ela já existe e está registrada como
+`ai_core.0005_prompt_reasoning_effort`. O arquivo não está no Git, como os demais de
+`ai_core`. Em outro banco, gere a migration com `python manage.py makemigrations ai_core`
+e aplique com `python manage.py migrate ai_core`.
 
 ## Estado do código
 
