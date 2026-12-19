@@ -5,23 +5,22 @@ export default function UsersFunnel({ stages }) {
   const total = stages[0].count;
 
   return (
-    <Paper withBorder radius="md" p="md" component="section" aria-label="Funil de usuários">
+    <Paper withBorder radius="md" p="md" component="section" aria-label="Conclusões por etapa">
       <Stack gap="sm">
         <div>
-          <Text fw={600}>Até onde as pessoas chegaram</Text>
+          <Text fw={600}>Conclusões por etapa</Text>
           <Text size="sm" c="dimmed">
-            Quantas pessoas concluíram cada etapa pelo menos uma vez.
+            Pessoas que concluíram cada etapa pelo menos uma vez. As etapas são contadas separadamente.
           </Text>
         </div>
         <ol className="users-funnel">
-          {stages.map((stage, index) => {
+          {stages.map((stage) => {
             const share = total ? Math.round((stage.count / total) * 100) : 0;
-            const lost = index > 0 ? stages[index - 1].count - stage.count : 0;
             const shareText = `${stage.count} de ${total} pessoas (${share}%)`;
             return (
               <Tooltip
                 key={stage.key}
-                label={lost > 0 ? `${shareText}, ${lost} a menos que na etapa anterior` : shareText}
+                label={shareText}
                 position="top-start"
               >
                 <li className="users-funnel__row">

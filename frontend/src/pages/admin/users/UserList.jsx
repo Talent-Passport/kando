@@ -128,7 +128,7 @@ export default function UserList() {
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th>Pessoa</Table.Th>
-                    <Table.Th>Envios</Table.Th>
+                    <Table.Th>Currículos enviados</Table.Th>
                     <Table.Th>Etapa mais avançada</Table.Th>
                     <Table.Th>Falhas</Table.Th>
                     <Table.Th>Última atividade</Table.Th>

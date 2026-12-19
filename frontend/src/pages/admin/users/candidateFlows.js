@@ -120,7 +120,7 @@ export function combinedStatus(flow, stepKeys) {
 /** Stages of the funnel. `field` is the matching total in GET /users/. */
 export const FUNNEL_STAGES = [
   { key: "cadastro", label: "Cadastro" },
-  { key: "envio", label: "Envio", field: "submissions_count" },
+  { key: "envio", label: "Currículos enviados", field: "submissions_count" },
   { key: "matching", label: "Matching", field: "matches_count" },
   { key: "simulado", label: "Simulado gerado", field: "assessments_count" },
   { key: "respostas", label: "Simulado corrigido", field: "graded_assessments_count" },
