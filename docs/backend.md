@@ -131,6 +131,28 @@ locais como `localhost`. Em produção, configure `DEFAULT_FROM_EMAIL`, `EMAIL_H
 porta 587 com STARTTLS (`EMAIL_USE_TLS=True`). Para TLS implícito, configure a
 porta do provedor, `EMAIL_USE_TLS=False` e `EMAIL_USE_SSL=True`.
 
+#### Brevo via HTTPS no Render gratuito
+
+O Render gratuito bloqueia as portas SMTP 465 e 587. Para usar a API HTTPS da
+Brevo, ative os e-mails transacionais na conta Brevo e registre e verifique o
+remetente. Defina no ambiente do serviço backend no Render:
+
+```text
+EMAIL_BACKEND=config.brevo_email.EmailBackend
+BREVO_API_KEY=<chave de API Brevo com acesso a e-mail transacional>
+DEFAULT_FROM_EMAIL=Kando <remetente-verificado@example.com>
+FRONTEND_URL=https://seu-frontend.example.com
+```
+
+Crie a chave na seção **API keys**, não em **SMTP keys**, e mantenha-a apenas
+nas variáveis de ambiente privadas do Render. Esse backend envia os e-mails em
+texto simples de redefinição de senha e confirmação de cadastro. A Brevo pode
+substituir remetentes de provedores gratuitos, como Gmail, por um endereço da
+própria Brevo; para um remetente personalizado, autentique um domínio que você
+controle. Após publicar o código e aplicar as variáveis, teste as duas jornadas
+com uma caixa de entrada real e confira os logs da Brevo e do Render. A resposta
+genérica de redefinição não confirma que o e-mail foi entregue.
+
 #### Mensagens para as telas de autenticação
 
 Associe as ações ao status e ao campo retornado pela API. Para o conflito do
