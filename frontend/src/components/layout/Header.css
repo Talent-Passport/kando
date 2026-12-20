@@ -54,6 +54,11 @@
   font-weight: bold;
 }
 
+.header__link--busy {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 .header__actions {
   grid-column: 3;
   justify-self: end;
@@ -106,7 +111,9 @@
   height: 15px;
 }
 
-@media (max-width: 1100px) {
+/* Both limits were measured with the six links plus the staff "Admin" link;
+   below them the labels would wrap. */
+@media (max-width: 1200px) {
   .header {
     padding: 0 24px;
   }
@@ -124,7 +131,7 @@
   }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 980px) {
   .header {
     height: 56px;
     padding: 0 16px;

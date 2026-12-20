@@ -41,7 +41,7 @@ class PromptCatalogView(APIView):
     def get(self, request):
         """Return one summary per prompt key."""
         rows = Prompt.objects.values(
-            "prompt_description", "version", "is_active", "created_at"
+            "prompt_description", "version", "reasoning_effort", "is_active", "created_at"
         )
         versions_by_key = {}
         for row in rows:
@@ -61,6 +61,7 @@ class PromptCatalogView(APIView):
                     "placeholders": list(spec.placeholders) if spec else [],
                     "in_catalog": spec is not None,
                     "active_version": active["version"] if active else None,
+                    "reasoning_effort": active["reasoning_effort"] if active else None,
                     "latest_version": max(
                         (row["version"] for row in versions), default=None
                     ),

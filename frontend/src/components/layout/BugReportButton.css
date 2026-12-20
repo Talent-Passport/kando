@@ -1,0 +1,35 @@
+.bug-report-button {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1300;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: none;
+  border-radius: 50%;
+
+  color: #fff;
+  background-color: #26215c;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.bug-report-button:hover {
+  transform: translateY(-2px);
+}
+
+@media (max-width: 600px) {
+  .bug-report-button {
+    right: 16px;
+    bottom: 16px;
+    width: 46px;
+    height: 46px;
+  }
+}

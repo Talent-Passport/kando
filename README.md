@@ -17,7 +17,7 @@
 
 | Recurso | Link |
 |---|---|
-| 🌐 Produto no ar | [kando-eta.vercel.app](https://kando-eta.vercel.app/) |
+| 🌐 Produto no ar | [talent-passport-kando.vercel.app](https://talent-passport-kando.vercel.app/) |
 | 📋 Pesquisa de mercado | [Dashboard da pesquisa](https://deialima.github.io/kando/Pesquisa%20de%20mercado.html) |
 | 💻 Documentação do frontend | [docs/frontend.md](docs/frontend.md) |
 | ⚙️ Documentação do backend | [docs/backend.md](docs/backend.md) |
@@ -54,7 +54,7 @@ nenhum recrutador alimentando a plataforma.
 
 
 > Veja o produto no ar em
-> [kando-eta.vercel.app](https://kando-eta.vercel.app/).*
+> [talent-passport-kando.vercel.app](https://talent-passport-kando.vercel.app/).*
 
 ## ✨ Funcionalidades
 
@@ -142,6 +142,11 @@ DATABASE_ENGINE=sqlite
 # Frontend local
 DJANGO_CORS_ALLOWED_ORIGINS=http://localhost:5173
 
+# Opcional: imagens de reportes de erros (bucket privado no Supabase Storage)
+# SUPABASE_URL=https://<project-ref>.supabase.co
+# SUPABASE_SECRET_KEY=...
+# BUG_REPORT_STORAGE_BUCKET=bug-reports
+
 # Opcional: PostgreSQL/Supabase
 # DATABASE_ENGINE=supabase
 # DB_NAME=...
@@ -152,9 +157,14 @@ DJANGO_CORS_ALLOWED_ORIGINS=http://localhost:5173
 ```
 
 ```bash
+python manage.py makemigrations  # banco novo: gera migrations dos demais apps
 python manage.py migrate
 python manage.py runserver
 ```
+
+> Para bancos existentes, confira o histórico antes de aplicar migrations; veja
+> [docs/backend.md](docs/backend.md#migrations). Imagens de reportes requerem um
+> bucket privado e as variáveis de Storage descritas nessa documentação.
 
 > Para as etapas de IA funcionarem, os prompts necessários precisam estar ativos no banco. Sem um prompt ativo, a API devolve um erro controlado para a etapa correspondente.
 

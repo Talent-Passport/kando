@@ -29,6 +29,31 @@ SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get("DJANGO_DEBUG", "False") == "True"
 
+# Log HTTP errors and unhandled exceptions to stderr for the hosting platform.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "standard": {
+            "format": "{asctime} {levelname} {name}: {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "standard",
+        },
+    },
+    "loggers": {
+        "django.request": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+    },
+}
+
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",")
@@ -56,6 +81,7 @@ INSTALLED_APPS = [
     "passports",
     "matching",
     "assessments",
+    "bug_reports",
 ]
 
 MIDDLEWARE = [
@@ -193,6 +219,11 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Media files (user-uploaded content, e.g. temporary PDF uploads)
 MEDIA_ROOT = BASE_DIR / "media"
 
+# Private Supabase Storage for bug report screenshots.
+BUG_REPORT_STORAGE_URL = os.environ.get("SUPABASE_URL", "").strip()
+BUG_REPORT_STORAGE_SECRET = os.environ.get("SUPABASE_SECRET_KEY", "").strip()
+BUG_REPORT_STORAGE_BUCKET = os.environ.get("BUG_REPORT_STORAGE_BUCKET", "bug-reports").strip()
+
 
 # Custom user model
 # https://docs.djangoproject.com/en/6.0/topics/auth/customizing/#substituting-a-custom-user-model
@@ -212,6 +243,7 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_THROTTLE_RATES": {
         "signup": "10/min",
+        "bug-report": "5/hour",
         "google-login": "20/min",
         "email-verification-request": "5/min",
         "email-verification-confirm": "10/min",

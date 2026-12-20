@@ -10,7 +10,10 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from textwrap import dedent
+from threading import Barrier
+import time
 from unittest.mock import MagicMock
 
 import httpx2
@@ -597,6 +600,32 @@ def test_clients_are_initialized_once_on_first_ai_call(monkeypatch):
     second_client.chat.completions.create.assert_not_called()
 
 
+def test_clients_are_initialized_once_by_simultaneous_first_calls(monkeypatch):
+    """Parallel first calls, as gunicorn's threads make, share a single client pool."""
+    callers = 4
+    barrier = Barrier(callers)
+    client = make_fake_client([make_success_response() for _ in range(callers)])
+
+    def slow_create_client(_key):
+        time.sleep(0.05)
+        return client
+
+    factory = MagicMock(side_effect=slow_create_client)
+    monkeypatch.setattr(llm, "clients", [])
+    monkeypatch.setattr(llm, "API_KEYS", ["key1"])
+    monkeypatch.setattr(llm, "create_client", factory)
+
+    def first_call(_):
+        barrier.wait(timeout=5)
+        return llm.create_completion({"model": "test-model"})
+
+    with ThreadPoolExecutor(callers) as executor:
+        list(executor.map(first_call, range(callers)))
+
+    factory.assert_called_once_with("key1")
+    assert llm.clients == [client]
+
+
 def test_registration_and_login_work_without_openrouter_credentials():
     """Reproduce a fresh deployment without a key, using only an in-memory test database."""
     environment = os.environ.copy()
@@ -757,6 +786,28 @@ class TestOpenRouterTransport:
         llm.run_prompt(active_prompt.prompt_description, {"name": "x"}, temperature=0.7)
 
         assert json.loads(requests[0].content)["temperature"] == 0.7
+
+    @pytest.mark.parametrize("effort", Prompt.ReasoningEffort.values)
+    def test_prompt_reasoning_effort_is_sent(self, active_prompt, transport_client, effort):
+        """Each effort stored in the prompt reaches OpenRouter next to the provider settings."""
+        requests, replies = transport_client
+        Prompt.objects.filter(pk=active_prompt.pk).update(reasoning_effort=effort)
+        replies.append(httpx2.Response(200, json=make_success_response().model_dump()))
+
+        llm.run_prompt(active_prompt.prompt_description, {"name": "x"})
+
+        body = json.loads(requests[0].content)
+        assert body["reasoning"] == {"effort": effort}
+        assert body["provider"] == {"require_parameters": True}
+
+    def test_empty_reasoning_effort_sends_nothing(self, active_prompt, transport_client):
+        """Without an effort the model keeps its own default."""
+        requests, replies = transport_client
+        replies.append(httpx2.Response(200, json=make_success_response().model_dump()))
+
+        llm.run_prompt(active_prompt.prompt_description, {"name": "x"})
+
+        assert "reasoning" not in json.loads(requests[0].content)
 
     @pytest.mark.parametrize(
         "case",

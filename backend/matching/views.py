@@ -5,6 +5,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from users.permissions import target_user
+
 from .models import MatchResult
 from .serializers import MatchRequestSerializer, MatchResultSerializer
 from .services.matching_llm_analysis import analyze_match
@@ -14,7 +16,7 @@ class MatchListCreateView(APIView):
     """List the authenticated user's match results or request a new match.
 
     GET returns only match results for resumes owned by the authenticated
-    user.
+    user, or by the user given in ``user_id`` when the requester is an admin.
 
     POST accepts a resume_id and a job_id, both of which must belong to the
     authenticated user and already have a successful normalization. Running
@@ -25,8 +27,8 @@ class MatchListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        """Return all match results owned by the authenticated user."""
-        matches = MatchResult.objects.filter(resume__submitted_by=request.user)
+        """Return all match results owned by the target user."""
+        matches = MatchResult.objects.filter(resume__submitted_by=target_user(request))
 
         serializer = MatchResultSerializer(matches, many=True)
 

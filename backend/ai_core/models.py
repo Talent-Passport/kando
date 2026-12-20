@@ -14,6 +14,16 @@ from django.db import models, transaction
 class Prompt(models.Model):
     """A reusable LLM prompt template, editable without a code deploy."""
 
+    class ReasoningEffort(models.TextChoices):
+        """How much the model reasons before it answers."""
+
+        NONE = "none", "None"
+        LOW = "low", "Low"
+        MEDIUM = "medium", "Medium"
+        HIGH = "high", "High"
+        XHIGH = "xhigh", "Extra High"
+        MAX = "max", "Max"
+
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
@@ -38,6 +48,19 @@ class Prompt(models.Model):
             "on every change; existing versions are never overwritten."
         ),
     )
+    reasoning_effort = models.CharField(
+        max_length=10,
+        choices=ReasoningEffort.choices,
+        blank=True,
+        default="",
+        # The database default lets code that does not know this column yet
+        # keep inserting prompts between the migration and the deploy.
+        db_default="",
+        help_text=(
+            "How much the model reasons before it answers. Empty uses the "
+            "model's own default. Part of the version, like prompt_detail."
+        ),
+    )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -60,14 +83,21 @@ class Prompt(models.Model):
         ]
 
     @classmethod
-    def publish(cls, prompt_description, prompt_detail, *, is_active=True):
+    def publish(
+        cls, prompt_description, prompt_detail, *, reasoning_effort=None, is_active=True
+    ):
         """Store a prompt as a new immutable version, never overwriting old ones.
 
         If the latest version for ``prompt_description`` already holds the exact
-        same ``prompt_detail``, no new row is created. Otherwise a row is
-        inserted with ``version`` one higher than the current latest. When
-        ``is_active`` is true the new version becomes the sole active one for
-        this description (any previously active version is deactivated first).
+        same ``prompt_detail`` and ``reasoning_effort``, no new row is created.
+        Otherwise a row is inserted with ``version`` one higher than the current
+        latest. When ``is_active`` is true the new version becomes the sole
+        active one for this description (any previously active version is
+        deactivated first).
+
+        ``reasoning_effort`` left as ``None`` keeps the effort of the active
+        version (or of the latest one when none is active); an empty string goes
+        back to the model's default.
 
         Returns ``(prompt, created)``.
         """
@@ -78,7 +108,17 @@ class Prompt(models.Model):
                 .order_by("-version")
                 .first()
             )
-            unchanged = latest is not None and latest.prompt_detail == prompt_detail
+            if reasoning_effort is None:
+                active = cls.objects.filter(
+                    prompt_description=prompt_description, is_active=True
+                ).first()
+                current = active or latest
+                reasoning_effort = current.reasoning_effort if current else ""
+            unchanged = (
+                latest is not None
+                and latest.prompt_detail == prompt_detail
+                and latest.reasoning_effort == reasoning_effort
+            )
             if unchanged and (latest.is_active or not is_active):
                 return latest, False
             if is_active:
@@ -93,6 +133,7 @@ class Prompt(models.Model):
             prompt = cls.objects.create(
                 prompt_description=prompt_description,
                 prompt_detail=prompt_detail,
+                reasoning_effort=reasoning_effort,
                 version=next_version,
                 is_active=is_active,
             )

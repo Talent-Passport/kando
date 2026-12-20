@@ -9,6 +9,7 @@ one is rate-limited or rejected, and OPENROUTER_MODEL, which has no default in
 code and is set per environment (Render in production). OPENROUTER_PROVIDER
 (comma-separated, optional) restricts routing to the listed providers without
 fallback; when unset, OpenRouter picks any provider that supports the request.
+The reasoning effort is not an environment setting: it comes from each Prompt.
 Clients are initialized on the first AI call, so missing credentials or model
 do not prevent unrelated routes from loading.
 """
@@ -17,6 +18,7 @@ import json
 import logging
 import os
 import re
+import threading
 import time
 from string import Template
 
@@ -91,6 +93,7 @@ def create_client(api_key: str | None, *, http_client: httpx2.Client | None = No
 
 API_KEYS = load_api_keys()
 clients: list[OpenAI] = []
+_clients_lock = threading.Lock()
 MODEL = os.environ.get("OPENROUTER_MODEL", "").strip()
 PROVIDERS = load_providers()
 
@@ -189,8 +192,11 @@ def create_completion(request_kwargs: dict):
     failure or an auth/permission error from the current one.
     """
     if not clients:
-        # Build the whole pool before caching it; never retain a partially built pool.
-        clients.extend([create_client(key) for key in API_KEYS])
+        # Requests run in parallel threads: only the first one may fill the pool.
+        with _clients_lock:
+            if not clients:
+                # Build the whole pool before caching it; never retain a partially built pool.
+                clients.extend([create_client(key) for key in API_KEYS])
     last_exc: Exception | None = None
     for index, client in enumerate(clients):
         try:
@@ -297,6 +303,9 @@ def run_prompt(
         }
         # The prompt setting may not exist until reasoning support is deployed.
         requested_reasoning_effort = getattr(prompt_row, "reasoning_effort", None)
+        # An empty effort sends nothing, so the model keeps its own default.
+        if prompt_row.reasoning_effort:
+            request_kwargs["extra_body"]["reasoning"] = {"effort": prompt_row.reasoning_effort}
         # Omit temperature unless requested so strict routing can use models that lack it.
         if temperature is not None:
             request_kwargs["temperature"] = temperature

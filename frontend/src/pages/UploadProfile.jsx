@@ -6,7 +6,7 @@ import textFieldIcon from "../assets/text-field.svg";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createJobPosting, createResume } from "../services/api";
 import { setUploadPromises } from "../utils/uploadTracker";
-import { Toaster, toast } from "react-hot-toast";
+import { toast } from "react-hot-toast";
 
 export default function UploadProfile() {
   const [resumeFile, setResumeFile] = useState(null);
@@ -57,17 +57,6 @@ export default function UploadProfile() {
 
   return (
     <>
-      <Toaster
-        position="top-right"
-        containerStyle={{ top: 64, left: 12, right: 12, zIndex: 11000 }}
-        toastOptions={{
-          style: {
-            maxWidth: "min(420px, calc(100vw - 24px))",
-            overflowWrap: "anywhere",
-            whiteSpace: "pre-line",
-          },
-        }}
-      />
       <Header menuActive={false} />
       <div className="upload">
         <h1 className="upload__title">Compare suas habilidades</h1>

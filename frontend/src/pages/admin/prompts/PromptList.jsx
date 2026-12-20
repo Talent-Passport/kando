@@ -3,7 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { Alert, Anchor, Badge, Code, Group, Loader, Paper, Stack, Table, Text, Title } from "@mantine/core";
 import { getPromptCatalog } from "../../../services/adminService";
 import { extractErrorMessage } from "../../../utils/errors";
-import { formatDateTime } from "./format";
+import { reasoningLabel } from "./reasoningEffort";
+import { formatDateTime } from "../format";
 
 function VersionBadge({ item }) {
   if (item.active_version) {
@@ -59,8 +60,9 @@ export default function PromptList() {
       <Stack gap={4}>
         <Title order={2}>Prompts</Title>
         <Text c="dimmed">
-          Textos enviados à IA em cada etapa do fluxo. Cada publicação cria uma versão
-          nova e as anteriores ficam no histórico.
+          Textos enviados à IA em cada etapa do fluxo e quanto ela raciocina antes de
+          responder. Cada publicação cria uma versão nova e as anteriores ficam no
+          histórico.
         </Text>
       </Stack>
 
@@ -76,12 +78,13 @@ export default function PromptList() {
         </Group>
       ) : (
         <Paper withBorder radius="md">
-          <Table.ScrollContainer minWidth={760}>
+          <Table.ScrollContainer minWidth={880}>
             <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>Prompt</Table.Th>
                   <Table.Th>Versão ativa</Table.Th>
+                  <Table.Th>Raciocínio</Table.Th>
                   <Table.Th>Versões</Table.Th>
                   <Table.Th>Publicada em</Table.Th>
                   <Table.Th>Variáveis</Table.Th>
@@ -119,6 +122,9 @@ export default function PromptList() {
                     </Table.Td>
                     <Table.Td>
                       <VersionBadge item={item} />
+                    </Table.Td>
+                    <Table.Td>
+                      {item.active_version ? reasoningLabel(item.reasoning_effort) : "—"}
                     </Table.Td>
                     <Table.Td>{item.versions_count}</Table.Td>
                     <Table.Td>{formatDateTime(item.active_published_at)}</Table.Td>

@@ -1,256 +1,584 @@
-.simulation {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  width: clamp(300px, 70%, 1000px);
-  height: 100%;
-  flex: 1;
-  gap: 10px;
+.simulation,
+.simulation-progress {
+  --sim-brand: #26215c;
+  --sim-accent: #4a3f8c;
+  --sim-surface: #f7f6fc;
+  --sim-border: #e3e0f0;
+  --sim-border-strong: #cfcbe3;
+  --sim-text: #1d1f22;
+  --sim-text-muted: #5e6268;
+  --sim-done: #2f6b45;
+  --sim-progress: #2bb3a3;
+  --sim-progress-track: #e3f4f2;
+  --sim-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.simulation__question {
-  text-align: start;
-  color: rgb(80, 80, 80);
+/* Barra fininha colada no header (o header é sticky com 50px) */
+.simulation-progress {
+  position: sticky;
+  top: 50px;
+  z-index: 9999;
+  width: 100%;
+  height: 3px;
+  background: var(--sim-progress-track);
+}
+
+/* Mesmo limite em que o header vira menu de botão e passa a ter 56px */
+@media (max-width: 980px) {
+  .simulation-progress {
+    top: 56px;
+  }
+}
+
+.simulation-progress__fill {
+  height: 100%;
+  background: var(--sim-progress);
+  transition: width 0.4s ease;
+}
+
+.simulation {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+  display: flex;
+  flex-wrap: wrap;
+  /* O card estica até o fim da lista para a aba da questão selecionada
+     sempre encostar nele, mesmo nas últimas questões. */
+  align-items: stretch;
+  gap: 24px 0;
+  text-align: left; /* o #root centraliza tudo por padrão */
+  font-family: "Manrope", system-ui, sans-serif;
+  font-weight: 400; /* o #root usa 600 por padrão */
+  color: var(--sim-text);
+}
+
+/* ---------- Lista lateral ---------- */
+
+.simulation__sidebar {
+  flex: 0 1 230px;
+  min-width: 210px;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  /* Folga para o card passar da última aba: sem ela, a aba da última
+     questão (e o canto côncavo abaixo dela) encosta na curva do canto
+     arredondado do card. */
+  padding-bottom: 20px;
 }
 
 .simulation__title {
-  align-self: flex-start;
-  font-size: 35px;
-  color: #26215c;
-  margin-bottom: 30px;
+  margin: 0 0 0 9px;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--sim-brand);
 }
 
-.simulation__text {
-  text-align: start;
-}
-
-/* Dead CSS, unused in JSX (flagged, not renamed/removed per plan). */
-.simulation__questions_list {
-  list-style-type: circle;
-  list-style-type: none;
-
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: fit-content;
-  padding: 0;
-}
-
-/* Dead CSS, unused in JSX and empty (flagged, not renamed/removed per plan). */
-.simulation__answer {
-}
-.simulation__buttons {
-  width: 100%;
-  height: min-content;
-  margin-top: auto;
-  margin-bottom: 100px;
-  align-self: flex-end;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-}
-.simulation__button--forward {
-  border: none;
-  background-color: #26215c;
-  color: white;
-  font-size: 16px;
-  padding: 5px 10px;
-  border-radius: 10px;
-  transition:
-    background-color 0.2s ease,
-    box-shadow 0.2s ease;
-  padding: 15px 100px;
-  width: fit-content;
-  height: fit-content;
-}
-
-.simulation__button--forward:hover {
-  box-shadow:
-    0 4px 8px rgba(0, 0, 0, 0.12),
-    0 1px 3px rgba(0, 0, 0, 0.08);
-  transform: translateY(-1px);
-  transition: all 0.2s ease;
-  cursor: pointer;
-}
-
-.simulation__button--forward:disabled {
-  background-color: #e2e2e2;
-  color: #adadad;
-  font-weight: 500;
-}
-
-.simulation__button--back {
-  border: none;
-  background-color: #ffffff;
-  color: rgb(77, 77, 77);
-  border: 1px solid #cccccc;
-  font-size: 16px;
-  padding: 5px 10px;
-  border-radius: 10px;
-  transition:
-    background-color 0.2s ease,
-    box-shadow 0.2s ease;
-  padding: 15px 100px;
-}
-
-.simulation__button--back:hover {
-  box-shadow:
-    0 4px 8px rgba(0, 0, 0, 0.12),
-    0 1px 3px rgba(0, 0, 0, 0.08);
-  transform: translateY(-1px);
-  transition: all 0.2s ease;
-  cursor: pointer;
-}
-
-.simulation__input {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  min-height: 0;
-  width: 100%;
-}
-
-.simulation__input-txt {
-  border: 1px solid rgb(173, 171, 171);
-  border-radius: 5px;
-  box-sizing: border-box;
-  width: 100%;
-  right: 0;
-  min-height: 250px;
-  max-height: 250px;
-  flex-grow: 1;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  resize: vertical;
-  padding: 6px;
-  font: inherit;
-  letter-spacing: inherit;
-  resize: none;
-}
-
-.simulation__progress-counter {
-  color: rgb(173, 171, 171);
-  align-self: center;
-  font-size: 15px;
-}
-
-.simulation__input-error {
-  margin: 0;
-  color: #dc2626;
-  font-size: 10px;
-  line-height: 16px;
-  text-align: start;
-}
-
-.simulation__input-footer {
-  min-height: 28px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 2px;
-}
-
-.simulation__skip-button {
-  flex-shrink: 0;
-  padding: 2px 0;
-  border: 0;
-  background: transparent;
-  color: #757474;
-  font: inherit;
+.simulation__count {
+  margin: -6px 0 8px 9px;
   font-size: 12px;
+  color: #4b4f56;
+}
+
+.simulation__nav {
+  display: flex;
+  flex-direction: column;
+}
+
+.simulation__nav-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.simulation__nav-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 8px;
+  border: 1px solid transparent;
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
   cursor: pointer;
+  transition:
+    min-height 0.35s var(--sim-ease),
+    padding 0.35s var(--sim-ease),
+    margin 0.35s var(--sim-ease),
+    width 0.35s var(--sim-ease),
+    background-color 0.2s ease;
 }
 
-.simulation__skip-button:hover {
-  color: #26215c;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+.simulation__nav-row:hover {
+  background: #fafafc;
 }
 
-.simulation__skip-button:focus-visible {
-  border-radius: 3px;
-  outline: 2px solid #534ab7;
+.simulation__nav-row--selected,
+.simulation__nav-row--selected:hover {
+  position: relative;
+  z-index: 2;
+  min-height: 120px;
+  width: calc(100% + 17px);
+  /* Só a selecionada avança 1px sobre a borda do card, para se fundir a ele.
+     As outras não, senão o fundo do hover apaga essa borda. */
+  margin: 8px -1px 8px -16px;
+  padding: 40px 14px 40px 24px;
+  background: var(--sim-surface);
+  border-color: var(--sim-border);
+  /* Sem transição de fundo ao selecionar: um fundo ainda transparente
+     deixaria a borda do card aparecer por um instante. */
+  transition:
+    min-height 0.35s var(--sim-ease),
+    padding 0.35s var(--sim-ease),
+    margin 0.35s var(--sim-ease),
+    width 0.35s var(--sim-ease);
+  animation: sim-tab-grow 0.4s var(--sim-ease);
+}
+
+/* Cantos côncavos onde a aba encontra o card. Cada um é um quadrado de 12px
+   com um quarto de círculo transparente e a borda curva. A sombra pinta com a
+   cor da aba o que fica fora da curva, cobrindo o encontro em ângulo reto das
+   bordas. Ela é deslocada 6px e expandida 6px na direção da aba e do card:
+   assim cobre o quadrado inteiro sem vazar para o lado branco da página. */
+.simulation__nav-row--selected::before,
+.simulation__nav-row--selected::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border-right: 1px solid var(--sim-border);
+  pointer-events: none;
+}
+
+.simulation__nav-row--selected::before {
+  bottom: 100%;
+  border-bottom: 1px solid var(--sim-border);
+  border-bottom-right-radius: 12px;
+  box-shadow: 6px 6px 0 6px var(--sim-surface);
+}
+
+.simulation__nav-row--selected::after {
+  top: 100%;
+  border-top: 1px solid var(--sim-border);
+  border-top-right-radius: 12px;
+  box-shadow: 6px -6px 0 6px var(--sim-surface);
+}
+
+@keyframes sim-tab-grow {
+  from {
+    min-height: 56px;
+    padding: 10px 8px;
+    /* Já começa cobrindo a borda do card, para ela não piscar durante a
+       animação. */
+    margin: 0 -1px 0 0;
+    width: calc(100% + 1px);
+  }
+}
+
+.simulation__nav-row:disabled {
+  cursor: not-allowed;
+}
+
+.simulation__nav-row:focus-visible {
+  outline: 2px solid var(--sim-accent);
   outline-offset: 2px;
 }
 
-.simulation__skip-button:disabled {
-  opacity: 0.5;
-  cursor: default;
+.simulation__nav-number {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  background: #fff;
+  color: #4b4f56;
+  border: 1px solid var(--sim-border-strong);
 }
 
-@media (max-width: 900px) {
-  .simulation {
-    width: min(90%, 760px);
-  }
+.simulation__nav-row--selected .simulation__nav-number {
+  background: var(--sim-brand);
+  border-color: var(--sim-brand);
+  color: #fff;
+  box-shadow: 0 0 0 4px #dcd8ee;
+}
 
-  .simulation__button--back,
-  .simulation__button--forward {
-    min-width: 200px;
-    padding: 14px 48px;
+.simulation__nav-row--done .simulation__nav-number {
+  background: var(--sim-done);
+  border-color: var(--sim-done);
+  color: #fff;
+}
+
+.simulation__nav-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.simulation__nav-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sim-text);
+}
+
+.simulation__nav-topic {
+  font-size: 11px;
+  color: var(--sim-text-muted);
+}
+
+.simulation__nav-line {
+  width: 2px;
+  height: 12px;
+  margin-left: 24px;
+  background: #dcd9ea;
+}
+
+.simulation__nav-line--done {
+  background: var(--sim-done);
+}
+
+/* ---------- Card principal ---------- */
+
+.simulation__card {
+  flex: 999 1 560px;
+  min-width: 0;
+  max-width: 760px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--sim-surface);
+  border: 1px solid var(--sim-border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.simulation__question {
+  padding: 40px 44px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.simulation__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #4b4f56;
+}
+
+.simulation__meta-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #a8acb2;
+}
+
+.simulation__meta-topic {
+  color: #3d3480;
+}
+
+.simulation__prompt {
+  margin: 0;
+  font-family: "DM Serif Display", serif;
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1.4;
+  color: #15171a;
+}
+
+/* A caixa de resposta absorve a altura extra do card esticado, em vez de
+   sobrar um vão vazio acima dos botões. */
+.simulation__answer {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  margin: 0 44px 32px;
+  background: #fff;
+  border: 1px solid #dcd9ea;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.simulation__answer:focus-within {
+  border-color: var(--sim-accent);
+  box-shadow: 0 0 0 2px rgba(74, 63, 140, 0.25);
+}
+
+.simulation__answer-header {
+  padding: 20px 24px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.simulation__answer-label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.simulation__answer-hint {
+  font-size: 11px;
+  color: var(--sim-text-muted);
+}
+
+.simulation__textarea {
+  flex: 1 0 auto;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 260px;
+  resize: vertical;
+  padding: 14px 24px 20px;
+  border: 0;
+  outline: none;
+  background: #fff;
+  font: 400 15px/1.65 "Manrope", system-ui, sans-serif;
+  color: var(--sim-text);
+}
+
+.simulation__answer-footer {
+  padding: 12px 24px;
+  border-top: 1px solid #eceaf4;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--sim-text-muted);
+}
+
+.simulation__error {
+  color: #b3261e;
+  font-weight: 600;
+}
+
+.simulation__chars {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Ações ---------- */
+
+/* O recuo lateral fica na margem, não no padding, para a linha divisória
+   não encostar nas laterais do card (nem na aba da questão selecionada) e
+   alinhar com as bordas da caixa de resposta. */
+.simulation__actions {
+  margin: auto 44px 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--sim-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.simulation__actions-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.simulation__actions button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.simulation__button-back {
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  color: #3d3480;
+}
+
+.simulation__button-skip {
+  padding: 0 18px;
+  border: 1px solid var(--sim-border-strong);
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 600;
+  color: #33363b;
+}
+
+.simulation__button-next {
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sim-brand);
+  font-weight: 700;
+  color: #fff;
+  transition: background-color 0.2s ease;
+}
+
+.simulation__button-next:hover:not(:disabled) {
+  background: #3a3380;
+}
+
+.simulation__actions button:disabled {
+  cursor: not-allowed;
+}
+
+.simulation__button-next:disabled {
+  background: #e9e7f1;
+  color: #6f6c80;
+}
+
+.simulation__button-back:disabled,
+.simulation__button-skip:disabled {
+  opacity: 0.5;
+}
+
+.simulation__actions button:focus-visible {
+  outline: 2px solid var(--sim-accent);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Responsivo ---------- */
+
+/* Até essa largura o botão flutuante de bug ficaria por cima do card (e do
+   Próxima/Finalizar). Aqui ele entra no fluxo da página, depois do card. */
+@media (max-width: 1140px) {
+  .simulation {
+    padding-bottom: 24px;
+  }
+  .simulation ~ .bug-report-button {
+    position: static;
+    flex: none;
+    align-self: flex-end;
+    margin: 0 24px 24px;
+  }
+}
+
+/* Lista e card empilhados: a lista vira uma faixa de números, para a pergunta
+   aparecer logo no topo. O tema da questão atual já está no card. */
+@media (max-width: 860px) {
+  .simulation__sidebar {
+    flex: 1 0 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding-bottom: 0;
+  }
+  .simulation__title {
+    margin: 0;
+    font-size: 24px;
+  }
+  .simulation__count {
+    margin: 0;
+  }
+  .simulation__nav {
+    flex: 1 0 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .simulation__nav-item {
+    flex: 1 1 28px;
+    max-width: 44px;
+  }
+  .simulation__nav-row,
+  .simulation__nav-row--selected,
+  .simulation__nav-row--selected:hover {
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    transition: none;
+    animation: none;
+  }
+  .simulation__nav-row--selected::before,
+  .simulation__nav-row--selected::after {
+    display: none;
+  }
+  .simulation__nav-number {
+    width: 28px;
+    height: 28px;
+  }
+  .simulation__nav-row--selected .simulation__nav-number {
+    box-shadow: 0 0 0 3px #dcd8ee;
+  }
+  /* Some da tela, mas continua no nome do botão para leitores de tela. */
+  .simulation__nav-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .simulation__nav-line {
+    display: none;
+  }
+  .simulation__card {
+    flex-basis: 100%;
+    max-width: none;
   }
 }
 
 @media (max-width: 600px) {
   .simulation {
-    width: 100%;
-    padding: 0 16px 24px;
-    gap: 8px;
+    padding: 24px 16px 16px;
   }
-
-  .simulation__title {
-    margin: 20px 0 12px;
-    font-size: clamp(24px, 8vw, 30px);
-    line-height: 1.2;
+  .simulation ~ .bug-report-button {
+    margin: 0 16px 16px;
   }
-
   .simulation__question {
-    font-size: 20px;
+    padding: 28px 20px 20px;
   }
-
-  .simulation__text {
-    font-size: 15px;
-    line-height: 1.5;
+  .simulation__answer {
+    margin: 0 20px 24px;
   }
-
-  .simulation__input-txt {
-    min-height: 220px;
-    max-height: none;
-  }
-
-  .simulation__buttons {
-    margin-top: 24px;
-    margin-bottom: 0;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 24px;
-  }
-
-  .simulation__button--back,
-  .simulation__button--forward {
-    width: 100%;
-    min-width: 0;
-    min-height: 44px;
-    padding: 12px 8px;
-  }
-
-  .simulation__progress-counter {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    flex-shrink: 0;
-    justify-self: center;
+  .simulation__actions {
+    margin: auto 20px 0;
+    padding: 12px 0;
   }
 }
 
-@media (max-width: 360px) {
-  .simulation {
-    padding-inline: 12px;
+@media (prefers-reduced-motion: reduce) {
+  .simulation__nav-row {
+    transition: none;
   }
-
-  .simulation__input-txt {
-    min-height: 190px;
+  .simulation__nav-row--selected {
+    animation: none;
   }
 }

@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ai_core.llm import LLMCreditsError
+from users.permissions import target_user
 
 from .models import JobPostingSubmission, JobPostingNormalization
 from .serializers import JobPostingSerializer, validate_job_text
@@ -25,7 +26,8 @@ from .services.pdf_extraction import (
 class JobPostingListCreateView(APIView):
     """List the authenticated user's postings or create a new posting.
 
-    GET returns only job postings owned by the authenticated user.
+    GET returns only job postings owned by the authenticated user, or by the
+    user given in ``user_id`` when the requester is an admin.
 
     POST accepts either raw text or a PDF. For PDF submissions, the text is
     extracted before the posting is normalized by the LLM. The posting and
@@ -38,9 +40,9 @@ class JobPostingListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        """Return all job postings owned by the authenticated user."""
+        """Return all job postings owned by the target user."""
         job_postings = JobPostingSubmission.objects.filter(
-            submitted_by=request.user
+            submitted_by=target_user(request)
         )
 
         serializer = JobPostingSerializer(

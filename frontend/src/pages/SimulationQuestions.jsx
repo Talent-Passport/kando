@@ -11,6 +11,10 @@ import SimulationModal from "../components/layout/SimulationModal";
 const MIN_LENGTH = 120;
 const MAX_LENGTH = 1700;
 
+function getQuestionTopic(question) {
+  return question.topic ?? question.evaluated_skills?.[0] ?? "";
+}
+
 export default function SimulationQuestions() {
   const [assessmentId, setAssessmentId] = useState(null);
   const [questions, setQuestions] = useState([]);
@@ -94,18 +98,33 @@ export default function SimulationQuestions() {
   const isLastQuestion = currentIndex === questions.length - 1;
   const isFirstQuestion = currentIndex === 0;
 
+  // A questão atual usa o texto "ao vivo"; as outras, o que já foi salvo
+  const isAnswered = (question, index) => {
+    const text =
+      index === currentIndex ? questionText : answers[question.id] || "";
+    return isTextValid(text);
+  };
+
+  const answeredCount = questions.filter(isAnswered).length;
+  const progressPercent = questions.length
+    ? (answeredCount / questions.length) * 100
+    : 0;
+
+  // Salva o texto atual antes de trocar de questão (lista lateral, Anterior)
+  const goToQuestion = (index) => {
+    if (index === currentIndex) return;
+    const updatedAnswers = { ...answers, [currentQuestion.id]: questionText };
+    setAnswers(updatedAnswers);
+    setCurrentIndex(index);
+    setQuestionText(updatedAnswers[questions[index].id] || "");
+  };
+
   const handleClickBack = () => {
     if (isFirstQuestion) {
       navigate("/simulation/instructions");
       return;
     }
-
-    const updatedAnswers = { ...answers, [currentQuestion.id]: questionText };
-    setAnswers(updatedAnswers);
-
-    const prevIndex = currentIndex - 1;
-    setCurrentIndex(prevIndex);
-    setQuestionText(updatedAnswers[questions[prevIndex].id] || "");
+    goToQuestion(currentIndex - 1);
   };
 
   const saveAnswerAndContinue = async (answer) => {
@@ -160,49 +179,210 @@ export default function SimulationQuestions() {
     );
   }
 
+  const textError = getTextError(questionText);
+
   return (
     <>
       <Header />
+
+      <div
+        className="simulation-progress"
+        role="progressbar"
+        aria-label="Progresso do simulado"
+        aria-valuemin={0}
+        aria-valuemax={questions.length}
+        aria-valuenow={answeredCount}
+      >
+        <div
+          className="simulation-progress__fill"
+          style={{ width: `${progressPercent}%` }}
+        />
+      </div>
+
       <div className="simulation">
-        <h1 className="simulation__title">Simulado</h1>
-        <h2 className="simulation__question">Questão {currentIndex + 1}</h2>
-        <p className="simulation__text">{currentQuestion.prompt}</p>
-        <div className="simulation__input">
-          <textarea
-            className="simulation__input-txt"
-            value={questionText}
-            onChange={(e) => setQuestionText(e.target.value)}
-          ></textarea>
-          <div className="simulation__input-footer">
-            <p className="simulation__input-error">
-              {getTextError(questionText)}
-            </p>
+        <aside className="simulation__sidebar">
+          <h1 className="simulation__title">Simulado</h1>
+          <p className="simulation__count">
+            {answeredCount} de {questions.length} respondidas
+          </p>
+
+          <nav className="simulation__nav" aria-label="Questões do simulado">
+            {questions.map((question, index) => {
+              const selected = index === currentIndex;
+              const answered = isAnswered(question, index);
+              const done = !selected && answered;
+              const nextQuestion = questions[index + 1];
+              const lineDone =
+                answered &&
+                nextQuestion &&
+                (isAnswered(nextQuestion, index + 1) ||
+                  index + 1 === currentIndex);
+
+              return (
+                <div key={question.id} className="simulation__nav-item">
+                  <button
+                    type="button"
+                    className={[
+                      "simulation__nav-row",
+                      selected && "simulation__nav-row--selected",
+                      done && "simulation__nav-row--done",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    aria-current={selected ? "step" : undefined}
+                    onClick={() => goToQuestion(index)}
+                    disabled={submitting}
+                  >
+                    <span className="simulation__nav-number">
+                      {done ? (
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M20 6L9 17l-5-5" />
+                        </svg>
+                      ) : (
+                        index + 1
+                      )}
+                    </span>
+                    <span className="simulation__nav-text">
+                      <span className="simulation__nav-title">
+                        Questão {index + 1}
+                      </span>
+                      <span className="simulation__nav-topic">
+                        {getQuestionTopic(question)}
+                      </span>
+                    </span>
+                    <span className="visually-hidden">
+                      {answered ? "(respondida)" : "(em aberto)"}
+                    </span>
+                  </button>
+
+                  {index < questions.length - 1 && (
+                    <span
+                      className={`simulation__nav-line ${lineDone ? "simulation__nav-line--done" : ""}`}
+                      aria-hidden="true"
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </nav>
+        </aside>
+
+        <main className="simulation__card">
+          <div className="simulation__question">
+            <div className="simulation__meta">
+              <span>
+                Questão {currentIndex + 1} de {questions.length}
+              </span>
+              {getQuestionTopic(currentQuestion) && (
+                <>
+                  <span className="simulation__meta-dot" />
+                  <span className="simulation__meta-topic">
+                    {getQuestionTopic(currentQuestion)}
+                  </span>
+                </>
+              )}
+            </div>
+            <h2 className="simulation__prompt">{currentQuestion.prompt}</h2>
+          </div>
+
+          <div className="simulation__answer">
+            <div className="simulation__answer-header">
+              <label
+                htmlFor="simulation-answer"
+                className="simulation__answer-label"
+              >
+                Sua resposta
+              </label>
+              <span className="simulation__answer-hint">
+                Dica: explique o porquê de cada decisão.
+              </span>
+            </div>
+            <textarea
+              id="simulation-answer"
+              className="simulation__textarea"
+              value={questionText}
+              onChange={(e) => setQuestionText(e.target.value)}
+              placeholder="Comece pela visão geral e depois detalhe cada decisão…"
+              maxLength={MAX_LENGTH}
+            />
+            <div className="simulation__answer-footer">
+              <span className={textError ? "simulation__error" : ""}>
+                {textError || `Mínimo de ${MIN_LENGTH} caracteres.`}
+              </span>
+              <span className="simulation__chars">
+                {questionText.length}/{MAX_LENGTH}
+              </span>
+            </div>
+          </div>
+
+          <div className="simulation__actions">
             <button
               type="button"
-              className="simulation__skip-button"
-              onClick={handleSkipQuestion}
+              className="simulation__button-back"
+              onClick={handleClickBack}
               disabled={submitting}
             >
-              Pular pergunta
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M15 18l-6-6 6-6" />
+              </svg>
+              {isFirstQuestion ? "Instruções" : "Anterior"}
             </button>
+
+            <div className="simulation__actions-right">
+              <button
+                type="button"
+                className="simulation__button-skip"
+                onClick={handleSkipQuestion}
+                disabled={submitting}
+              >
+                Pular
+              </button>
+              <button
+                type="button"
+                className="simulation__button-next"
+                onClick={handleClickNext}
+                disabled={!isTextValid(questionText) || submitting}
+              >
+                {isLastQuestion ? "Finalizar" : "Próxima"}
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
+              </button>
+            </div>
           </div>
-        </div>
-        <div className="simulation__buttons">
-          <button className="simulation__button--back" onClick={handleClickBack}>
-            Voltar
-          </button>
-          <p className="simulation__progress-counter">
-            {currentIndex + 1}/{questions.length}
-          </p>
-          <button
-            className="simulation__button--forward"
-            onClick={handleClickNext}
-            disabled={!isTextValid(questionText) || submitting}
-          >
-            {isLastQuestion ? "Finalizar" : "Avançar"}
-          </button>
-        </div>
+        </main>
       </div>
+
       {submitting && <LoadingOverlay />}
       <SimulationModal
         openModal={showCompleteModal}

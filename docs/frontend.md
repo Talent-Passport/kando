@@ -76,13 +76,24 @@ item com `path`, `label`, `description`, `icon`, `Component` e, se precisar, `ch
 | Rota | Tela | Finalidade |
 |---|---|---|
 | `/admin` | AdminHome | Cards das seções |
-| `/admin/prompts` | PromptList | Lista dos prompts, com versão ativa e variáveis |
-| `/admin/prompts/:key` | PromptEditor | Edição, histórico, diff e restauração de versões |
+| `/admin/users` | UserList | Funil por etapa e lista de usuários, com busca e filtro |
+| `/admin/users/:userId` | UserDetail | Dados da conta e um cartão por fluxo (currículo + vaga) |
+| `/admin/users/:userId/:resumeId/:jobId?etapa=` | FlowDetail | Uma aba por etapa, do currículo à trilha, com o JSON completo |
+| `/admin/prompts` | PromptList | Lista dos prompts, com versão ativa, nível de raciocínio e variáveis |
+| `/admin/prompts/:key` | PromptEditor | Edição do texto e do nível de raciocínio, histórico, diff e restauração de versões |
 
 Na edição de prompts, cada publicação cria uma versão nova e a anterior fica no histórico.
-Restaurar uma versão antiga publica o texto dela como versão nova. A tela bloqueia a
-publicação quando falta uma variável que o código preenche (`utils/promptPlaceholders.js`
-segue as mesmas regras do `string.Template` do backend).
+Restaurar uma versão antiga publica o texto e o nível de raciocínio dela como versão nova.
+A tela bloqueia a publicação quando falta uma variável que o código preenche
+(`utils/promptPlaceholders.js` segue as mesmas regras do `string.Template` do backend). Os
+níveis de raciocínio e seus nomes ficam em `pages/admin/prompts/reasoningEffort.js`, com os
+mesmos valores de `Prompt.ReasoningEffort` no backend.
+
+Na seção de usuários, um fluxo é um par currículo + vaga. A API não tem esse registro:
+`pages/admin/users/candidateFlows.js` monta os fluxos juntando as listas de cada etapa, e
+currículo ou vaga sem par vira um fluxo só com aquela metade (`-` na URL). As telas só leem:
+abrir uma pessoa nunca gera passaporte nem chama a IA. O JSON vem da IA e pode fugir do
+formato, então os painéis passam todo campo por `aiData.js` antes de mostrar.
 
 ## Autenticação e sessão
 
@@ -119,8 +130,10 @@ No logout, token, `user_id` e estados locais relacionados ao fluxo são removido
 - **Erros em comum:** `429` usa o `Retry-After` (`hooks/useRetryAfter.js`) e bloqueia o envio
   durante a contagem. Falha de rede ou `502/503/504` mostra o aviso de serviço indisponível e o
   botão vira "Tentar novamente" (`isServiceUnavailable` em `utils/errors.js`).
-- **Token na URL:** `vercel.json` aplica `Referrer-Policy: no-referrer` às duas rotas com
-  token de e-mail, e `index.html` repete a política para todo o app.
+- **Token na URL:** `frontend/vercel.json` aplica `Referrer-Policy: no-referrer` às duas rotas com
+  token de e-mail, e `index.html` repete a política para todo o app. O mesmo arquivo faz as
+  rotas abrirem direto, sem 404. Ele precisa ficar na pasta raiz do projeto na Vercel
+  (`frontend`), porque ela ignora os `vercel.json` de outras pastas.
 - **Configuração:** `VITE_GOOGLE_CLIENT_ID` no frontend e `GOOGLE_CLIENT_ID` no backend devem
   ser o mesmo client ID, e a origem do frontend precisa estar nas origens JavaScript
   autorizadas do cliente OAuth.
@@ -181,6 +194,19 @@ Principais services:
 
 A tela de score exibe skills compatíveis e lacunas. Quando há muitas skills, mostra as seis primeiras e oferece **"Ver mais"**.
 
+Ela abre logo após a comparação e, depois, pelo link **"Compatibilidade"** do `Header`. Mostra
+sempre a comparação mais recente, como o Dashboard, a trilha e o Passport:
+
+- **Sem comparação, ou comparação que falhou:** mostra o motivo e o botão "Comparar vaga". Se só
+  a consulta falhou, o botão é "Tentar novamente".
+- **Simulado desta vaga já corrigido:** "Começar teste" vira "Simulado já realizado", que abre o
+  mesmo aviso do link "Simulado" do menu.
+
+A tela e o link do menu descobrem se o simulado foi corrigido em `GET /assessments/`, pelo par
+currículo + vaga da última comparação (`utils/simulation.js`). O menu consulta só no clique e, se
+a consulta falhar, abre as instruções. A chave `kando_simulation_completed` do `localStorage` não
+diz de qual vaga é o simulado, então só define se o logo leva ao Dashboard ou a "Comparar vaga".
+
 No simulado:
 
 - perguntas usam o campo `prompt` da API;
@@ -199,6 +225,7 @@ diretamente no código:
 - Um "Caveat" documentado em `utils/uploadTracker.js`: o rastreamento de promises usa um
   **slot único** (não é por usuário/aba), e é **sobrescrito silenciosamente** caso um novo
   ciclo de upload/matching/simulado comece antes do anterior terminar — vale atenção em
-  cenários de múltiplas abas ou uploads concorrentes.
+  cenários de múltiplas abas ou uploads concorrentes. Cada login limpa esse slot
+  (`completeSignIn`), para uma conta não ver requisições de outra na mesma aba.
 - A divergência entre `routes/routeConfig.js` e `AppRoutes.jsx` (rota `/report`), já
   sinalizada na seção "Estrutura principal".

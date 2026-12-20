@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./Header.css";
 import { useLocation, useNavigate, Link } from "react-router-dom";
 import logo from "../../assets/logo.svg";
 import logoffIcon from "../../assets/logoff-icon.svg";
 import { listMatches } from "../../services/api";
 import useCurrentUser from "../../hooks/useCurrentUser";
+import { isLatestSimulationDone } from "../../utils/simulation";
 import SimulationGateModal from "./SimulationGateModal";
 
 // Global nav, rendered at the top of every authenticated page.
@@ -14,9 +15,11 @@ import SimulationGateModal from "./SimulationGateModal";
 // a completed match (`hasCompletedMatch`, backed by localStorage +
 // `listMatches()`), since most of the links it contains (Dashboard, Trilha
 // de estudo, Talent Passport) lead nowhere useful before that.
-// The "Simulado" link is intercepted (via SimulationGateModal) once a
-// simulation is already completed, since redoing it requires a fresh
-// resume/job comparison rather than just clicking the link again.
+// The "Simulado" link is intercepted (via SimulationGateModal) once the
+// latest comparison's simulation is already graded, since redoing it
+// requires a fresh resume/job comparison rather than just clicking the link
+// again. That is asked to the API on click; `hasCompletedSimulation` (any
+// simulation, from localStorage) only decides where the logo leads.
 // Staff users (is_staff) also get an "Admin" link to the admin panel.
 const SIMULATION_COMPLETED_KEY = "kando_simulation_completed";
 const MATCH_COMPLETED_KEY = "kando_has_match";
@@ -33,6 +36,8 @@ export default function Header({ menuActive }) {
   );
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showSimulationGateModal, setShowSimulationGateModal] = useState(false);
+  const [isCheckingSimulation, setIsCheckingSimulation] = useState(false);
+  const simulationCheckRef = useRef(null);
 
   useEffect(() => {
     // Once a match is known to exist (from this check or from Score/StudyPath
@@ -108,11 +113,36 @@ export default function Header({ menuActive }) {
     navigate("/", { replace: true });
   };
 
-  const handleSimulationClick = (event) => {
-    if (hasCompletedSimulation) {
-      event.preventDefault();
-      setShowSimulationGateModal(true);
+  // Going somewhere else drops a check still waiting for the API, so its
+  // answer doesn't pull the user out of the page they moved to.
+  useEffect(() => {
+    return () => {
+      simulationCheckRef.current = null;
+      setIsCheckingSimulation(false);
+    };
+  }, [pathname]);
+
+  const handleSimulationClick = async (event) => {
+    // "Open in a new tab" clicks are the browser's business.
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+
+    const check = {};
+    simulationCheckRef.current = check;
+    setIsCheckingSimulation(true);
+
+    let isDone = false;
+    try {
+      isDone = await isLatestSimulationDone();
+    } catch (error) {
+      // Not knowing must not lock the user out of the simulation.
+      console.log(error);
     }
+
+    if (simulationCheckRef.current !== check) return;
+    setIsCheckingSimulation(false);
+    if (isDone) setShowSimulationGateModal(true);
+    else navigate("/simulation/instructions");
   };
 
   const handleNewComparison = () => {
@@ -162,8 +192,15 @@ export default function Header({ menuActive }) {
             Comparar vaga
           </Link>
           <Link
+            to="/score"
+            className={`header__link ${pathname === "/score" ? "header__link--active" : ""}`}
+          >
+            Compatibilidade
+          </Link>
+          <Link
             to="/simulation/instructions"
-            className={`header__link ${pathname === "/simulation/instructions" ? "header__link--active" : ""}`}
+            className={`header__link ${pathname === "/simulation/instructions" ? "header__link--active" : ""} ${isCheckingSimulation ? "header__link--busy" : ""}`}
+            aria-busy={isCheckingSimulation}
             onClick={handleSimulationClick}
           >
             Simulado
