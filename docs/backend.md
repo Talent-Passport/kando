@@ -375,6 +375,22 @@ cinco minutos. A tela é somente leitura; exclusão não é oferecida, evitando
 órfãos no bucket. Verifique no deploy o upload e a visualização com uma imagem
 real, pois os testes usam um serviço de armazenamento simulado.
 
+O painel de admin do frontend lê os reportes por duas rotas, com a mesma regra
+do Django admin: conta staff **e** permissão de visualizar ou alterar
+`bug report` (superusuários têm todas). Ser staff não basta, porque os reportes
+trazem e-mails de contato e capturas da tela de outras pessoas. Sem login, a
+resposta é `401`; sem a permissão, `403`.
+
+| Método | Endpoint | Retorna |
+|---|---|---|
+| `GET` | `/api/bug-reports/list/` | Todos os reportes, do mais novo para o mais antigo: `id`, `title`, `description`, `contact_email`, `created_at`, `has_screenshot` e `reporter` (`id`, `full_name` e `email`, ou `null` se anônimo). O caminho da imagem no bucket não é exposto. |
+| `GET` | `/api/bug-reports/<uuid>/screenshot/` | `{ "url": "..." }`, o mesmo link de cinco minutos do Django admin, com `Cache-Control: no-store`. `404` se o reporte não existe ou não tem imagem; `503` se o armazenamento falhar. |
+
+Para liberar o acesso a uma conta, um superusuário dá a ela a permissão
+`bug_reports | bug report | Can view bug report` no Django admin. Sem
+superusuário, use o shell:
+`user.user_permissions.add(Permission.objects.get(codename="view_bugreport"))`.
+
 ## Migrations
 
 As migrations de `users` e `bug_reports` estão versionadas; as demais continuam

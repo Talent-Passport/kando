@@ -81,6 +81,8 @@ item com `path`, `label`, `description`, `icon`, `Component` e, se precisar, `ch
 | `/admin/users/:userId/:resumeId/:jobId?etapa=` | FlowDetail | Uma aba por etapa, do currículo à trilha, com o JSON completo |
 | `/admin/prompts` | PromptList | Lista dos prompts, com versão ativa, nível de raciocínio e variáveis |
 | `/admin/prompts/:key` | PromptEditor | Edição do texto e do nível de raciocínio, histórico, diff e restauração de versões |
+| `/admin/bug-reports` | BugReportList | Reportes enviados pelo botão de reportar erro, do mais novo para o mais antigo |
+| `/admin/bug-reports/:reportId` | BugReportDetail | Reporte completo, com link para a pessoa que enviou e a imagem |
 
 Na edição de prompts, cada publicação cria uma versão nova e a anterior fica no histórico.
 Restaurar uma versão antiga publica o texto e o nível de raciocínio dela como versão nova.
@@ -94,6 +96,12 @@ Na seção de usuários, um fluxo é um par currículo + vaga. A API não tem es
 currículo ou vaga sem par vira um fluxo só com aquela metade (`-` na URL). As telas só leem:
 abrir uma pessoa nunca gera passaporte nem chama a IA. O JSON vem da IA e pode fugir do
 formato, então os painéis passam todo campo por `aiData.js` antes de mostrar.
+
+A seção de reportes de erro exige, além de `is_staff`, a permissão "view bug report" do
+Django, a mesma do Django admin. Sem ela, o backend responde `403` e a tela explica qual
+permissão falta. A imagem fica num bucket privado: o detalhe pede ao backend um link válido
+por cinco minutos só quando abre e carrega a imagem sem `Referer`. A lista já traz todos os
+campos, então o detalhe lê a mesma lista e escolhe o reporte, sem rota própria.
 
 ## Autenticação e sessão
 
