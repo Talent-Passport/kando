@@ -50,6 +50,7 @@ export default function EmailVerificationNotice({ email, onBack }) {
         Enviamos um link de confirmação para <strong>{email}</strong>. Abra o link e
         informe a senha usada no cadastro.
       </p>
+      <p>Não encontrou? Confira também as pastas de spam ou promoções.</p>
       {message && <p className="join__notice join__notice--success">{message}</p>}
       {error && <p className="join__notice join__notice--error">{error}</p>}
       {secondsRemaining > 0 && (

@@ -12,7 +12,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.cache import cache
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.mail import EmailMessage
+from django.core.mail import EmailMultiAlternatives
+from django.template.loader import render_to_string
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.utils.decorators import method_decorator
@@ -241,14 +242,24 @@ class PasswordResetRequestView(PublicAuthView):
             token = default_token_generator.make_token(user)
             reset_url = f"{frontend_url}/reset-password/{uid}/{token}"
             try:
-                EmailMessage(
-                    subject="Redefinição de senha do Kando",
-                    body="Para escolher uma nova senha para sua conta no Kando, abra o link:\n"
-                    f"{reset_url}\n\n"
-                    "O link expira em uma hora. Se você não pediu uma nova senha, "
-                    "pode ignorar este e-mail.",
+                email = EmailMultiAlternatives(
+                    subject="Redefina sua senha no Talent Passport",
+                    body=f"Olá, {user.full_name}!\n\n"
+                    "Recebemos uma solicitação para redefinir a senha da sua conta no "
+                    "Talent Passport.\n\n"
+                    f"Para criar uma nova senha, acesse o link abaixo:\n{reset_url}\n\n"
+                    "Por segurança, este link é válido por uma hora.\n\n"
+                    "Se você não fez essa solicitação, pode ignorar este e-mail. "
+                    "Sua senha continuará a mesma.\n\n"
+                    "Até mais,\nEquipe Kando",
                     to=[user.email],
-                ).send()
+                )
+                html = render_to_string(
+                    "users/emails/password_reset.html",
+                    {"name": user.full_name, "reset_url": reset_url},
+                )
+                email.attach_alternative(html, "text/html")
+                email.send()
             except Exception as error:  # pylint: disable=broad-exception-caught
                 # Mail backend failures must not reveal which addresses have accounts.
                 logger.error("Password reset email delivery failed (%s)", type(error).__name__)

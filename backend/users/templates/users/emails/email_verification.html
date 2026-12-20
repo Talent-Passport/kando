@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Confirme seu e-mail no Talent Passport</title>
+  </head>
+  <body style="margin:0; padding:0; background-color:#f5f4f8; font-family:Arial, Helvetica, sans-serif; color:#26215c;">
+    <div style="display:none; font-size:1px; color:#f5f4f8; line-height:1px; max-height:0; max-width:0; opacity:0; overflow:hidden;">Falta pouco para concluir seu cadastro no Talent Passport.</div>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#f5f4f8;">
+      <tr>
+        <td align="center" style="padding:32px 16px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:560px; background-color:#ffffff; border:1px solid #eae8f0; border-radius:12px;">
+            <tr>
+              <td style="padding:36px 32px 0;">
+                <p style="margin:0; font-size:21px; font-weight:bold; letter-spacing:0.5px; color:#26215c;">Talent Passport<span style="color:#8172d5;">.</span></p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:32px 32px 36px;">
+                <p style="margin:0 0 12px; font-size:12px; line-height:1.4; font-weight:bold; letter-spacing:1.2px; text-transform:uppercase; color:#7566bb;">Boas-vindas ao Talent Passport</p>
+                <h1 style="margin:0 0 24px; font-size:28px; line-height:1.25; color:#26215c;">Seu próximo passo começa aqui.</h1>
+                <p style="margin:0 0 16px; font-size:16px; line-height:1.6; color:#39334b;">Olá, {{ name }}!</p>
+                <p style="margin:0 0 24px; font-size:16px; line-height:1.6; color:#39334b;">Para concluir seu cadastro, confirme seu e-mail pelo botão abaixo. Na próxima página, informe a senha que você escolheu no cadastro.</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td align="center" bgcolor="#26215c" style="border-radius:6px;">
+                      <a href="{{ link }}" style="display:inline-block; padding:15px 24px; border:1px solid #26215c; border-radius:6px; color:#ffffff; font-size:16px; font-weight:bold; text-decoration:none;">Confirmar meu e-mail</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:24px 0 16px; font-size:14px; line-height:1.6; color:#5f5869;">Este link é válido por <strong>uma hora</strong>.</p>
+                <p style="margin:0 0 24px; font-size:14px; line-height:1.6; color:#5f5869;">Se você não criou uma conta no Talent Passport, pode ignorar este e-mail.</p>
+                <p style="margin:0; font-size:16px; line-height:1.6; color:#39334b;">Até mais,<br>Equipe Kando</p>
+                <hr style="border:0; border-top:1px solid #eae8f0; margin:28px 0 20px;">
+                <p style="margin:0 0 8px; font-size:12px; line-height:1.6; color:#6b6375;">Se o botão não funcionar, copie e cole este link no navegador:</p>
+                <p style="margin:0; font-size:12px; line-height:1.6; overflow-wrap:anywhere; word-break:break-all;"><a href="{{ link }}" style="color:#5146a3;">{{ link }}</a></p>
+              </td>
+            </tr>
+          </table>
+          <p style="margin:20px 0 0; font-size:12px; line-height:1.5; color:#6b6375;">Esta é uma mensagem automática do Talent Passport.</p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

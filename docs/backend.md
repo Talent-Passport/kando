@@ -145,8 +145,8 @@ FRONTEND_URL=https://seu-frontend.example.com
 ```
 
 Crie a chave na seção **API keys**, não em **SMTP keys**, e mantenha-a apenas
-nas variáveis de ambiente privadas do Render. Esse backend envia os e-mails em
-texto simples de redefinição de senha e confirmação de cadastro. A Brevo pode
+nas variáveis de ambiente privadas do Render. Esse backend envia os e-mails de
+redefinição de senha em HTML e texto e os de confirmação de cadastro em texto. A Brevo pode
 substituir remetentes de provedores gratuitos, como Gmail, por um endereço da
 própria Brevo; para um remetente personalizado, autentique um domínio que você
 controle. Após publicar o código e aplicar as variáveis, teste as duas jornadas
