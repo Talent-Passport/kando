@@ -131,6 +131,15 @@ class PromptCallMetadata(models.Model):
         blank=True,
         help_text="Snapshot of Prompt.version at call time.",
     )
+    requested_reasoning_effort = models.CharField(
+        max_length=10,
+        null=True,
+        blank=True,
+        help_text=(
+            "Reasoning effort selected for the request; empty means model default, "
+            "and null means unknown or no request was prepared."
+        ),
+    )
     model_name = models.CharField(max_length=100)
     status = models.CharField(max_length=20, choices=Status.choices)
     input_text = models.TextField()

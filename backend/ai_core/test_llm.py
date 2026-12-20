@@ -111,6 +111,7 @@ class TestRunPromptErrorClassification:
         call = PromptCallMetadata.objects.get()
         assert call.status == PromptCallMetadata.Status.PROMPT_MISSING
         assert call.prompt_description == "does_not_exist"
+        assert call.requested_reasoning_effort is None
 
     @pytest.mark.django_db
     def test_invalid_json_raises_and_logs(self, active_prompt, monkeypatch):
@@ -191,6 +192,7 @@ class TestRunPromptErrorClassification:
         call = PromptCallMetadata.objects.get()
         assert call.status == PromptCallMetadata.Status.CONFIG_ERROR
         assert call.model_name == ""
+        assert call.requested_reasoning_effort is None
 
     @pytest.mark.django_db
     def test_generic_error_raises_and_logs(self, active_prompt, monkeypatch):
@@ -228,6 +230,39 @@ class TestRunPromptErrorClassification:
         assert call.output_text == '{"ok": true}'
         assert call.error_message is None
         assert call.duration_ms >= 0
+
+    @pytest.mark.django_db
+    @pytest.mark.parametrize("effort", ["", "low", "high"])
+    @pytest.mark.parametrize("fails", [False, True])
+    def test_reasoning_effort_is_snapshotted(self, active_prompt, monkeypatch, effort, fails):
+        """Keep the selected effort for successful and failed prepared requests."""
+        # The setting is supplied by the separate per-prompt reasoning change.
+        monkeypatch.setattr(active_prompt, "reasoning_effort", effort, raising=False)
+        monkeypatch.setattr(Prompt.objects, "get", lambda **kwargs: active_prompt)
+        outcome = ConnectionError("boom") if fails else make_success_response()
+        monkeypatch.setattr(llm, "clients", [make_fake_client([outcome])])
+
+        if fails:
+            with pytest.raises(ConnectionError):
+                llm.run_prompt(active_prompt.prompt_description, {"name": "x"})
+        else:
+            llm.run_prompt(active_prompt.prompt_description, {"name": "x"})
+
+        call = PromptCallMetadata.objects.get()
+        assert call.requested_reasoning_effort == effort
+        active_prompt.delete()
+        call.refresh_from_db()
+        assert call.prompt is None
+        assert call.requested_reasoning_effort == effort
+
+    @pytest.mark.django_db
+    def test_missing_reasoning_setting_is_unknown(self, active_prompt, monkeypatch):
+        """Older prompt models do not report an effort setting."""
+        if hasattr(Prompt, "reasoning_effort"):
+            pytest.skip("The prompt model already supports reasoning effort")
+        monkeypatch.setattr(llm, "clients", [make_fake_client([make_success_response()])])
+        llm.run_prompt(active_prompt.prompt_description, {"name": "x"})
+        assert PromptCallMetadata.objects.get().requested_reasoning_effort is None
 
 
 class TestRunPromptSafe:
