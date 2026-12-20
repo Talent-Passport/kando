@@ -283,6 +283,7 @@ def run_prompt(
     output_text = None
     error_message = None
     usage = None
+    requested_reasoning_effort = None
     status = PromptCallMetadata.Status.API_ERROR
     started_at = time.monotonic()
     try:
@@ -300,6 +301,8 @@ def run_prompt(
             "response_format": {"type": "json_object"},
             "extra_body": {"provider": provider_preferences},
         }
+        # The prompt setting may not exist until reasoning support is deployed.
+        requested_reasoning_effort = getattr(prompt_row, "reasoning_effort", None)
         # An empty effort sends nothing, so the model keeps its own default.
         if prompt_row.reasoning_effort:
             request_kwargs["extra_body"]["reasoning"] = {"effort": prompt_row.reasoning_effort}
@@ -345,6 +348,7 @@ def run_prompt(
             prompt=prompt_row,
             prompt_description=prompt_row.prompt_description if prompt_row else prompt_key,
             version=prompt_row.version if prompt_row else None,
+            requested_reasoning_effort=requested_reasoning_effort,
             model_name=MODEL,
             status=status,
             input_text=formatted_prompt,
