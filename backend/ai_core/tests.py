@@ -197,6 +197,123 @@ def test_update_does_not_duplicate_when_detail_is_unchanged(admin_client):
     assert Prompt.objects.filter(prompt_description="job_normalization").count() == 1
 
 
+@pytest.mark.django_db
+def test_create_publishes_a_version_when_only_the_effort_changes(admin_client):
+    """The effort is part of the version: changing it alone publishes a new one."""
+    Prompt.publish("job_normalization", "v1 $job")
+
+    response = admin_client.post(
+        CREATE_URL,
+        {
+            "prompt_description": "job_normalization",
+            "prompt_detail": "v1 $job",
+            "reasoning_effort": "low",
+        },
+        format="json",
+    )
+
+    assert response.status_code == 201
+    assert response.data["version"] == 2
+    assert response.data["reasoning_effort"] == "low"
+    previous = Prompt.objects.get(prompt_description="job_normalization", version=1)
+    assert previous.reasoning_effort == ""
+    assert previous.is_active is False
+
+
+@pytest.mark.django_db
+def test_create_without_effort_keeps_the_active_one(admin_client):
+    """A caller that only sends the text does not reset the effort."""
+    Prompt.publish("job_normalization", "v1 $job", reasoning_effort="low")
+
+    response = admin_client.post(
+        CREATE_URL,
+        {"prompt_description": "job_normalization", "prompt_detail": "v2 $job"},
+        format="json",
+    )
+
+    assert response.status_code == 201
+    assert response.data["version"] == 2
+    assert response.data["reasoning_effort"] == "low"
+
+
+@pytest.mark.django_db
+def test_create_with_empty_effort_goes_back_to_the_model_default(admin_client):
+    """An empty effort is a choice, different from leaving the field out."""
+    Prompt.publish("job_normalization", "v1 $job", reasoning_effort="low")
+
+    response = admin_client.post(
+        CREATE_URL,
+        {
+            "prompt_description": "job_normalization",
+            "prompt_detail": "v1 $job",
+            "reasoning_effort": "",
+        },
+        format="json",
+    )
+
+    assert response.status_code == 201
+    assert response.data["version"] == 2
+    assert response.data["reasoning_effort"] == ""
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("effort", ["turbo", "LOW", None])
+def test_create_rejects_an_unknown_effort(admin_client, effort):
+    """Only the listed efforts are accepted."""
+    response = admin_client.post(
+        CREATE_URL,
+        {
+            "prompt_description": "job_normalization",
+            "prompt_detail": "v1 $job",
+            "reasoning_effort": effort,
+        },
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert "reasoning_effort" in response.data
+    assert not Prompt.objects.exists()
+
+
+@pytest.mark.django_db
+def test_update_changes_only_the_effort(admin_client):
+    """PATCH with just the effort publishes a version with the same text."""
+    prompt, _ = Prompt.publish("job_normalization", "v1 $job")
+
+    response = admin_client.patch(
+        update_url(prompt.id), {"reasoning_effort": "high"}, format="json"
+    )
+
+    assert response.status_code == 200
+    assert response.data["version"] == 2
+    assert response.data["prompt_detail"] == "v1 $job"
+    assert response.data["reasoning_effort"] == "high"
+
+
+@pytest.mark.django_db
+def test_publish_does_not_duplicate_the_same_text_and_effort():
+    """Publishing exactly what the latest version holds creates nothing."""
+    first, _ = Prompt.publish("job_normalization", "v1 $job", reasoning_effort="low")
+
+    same, created = Prompt.publish("job_normalization", "v1 $job", reasoning_effort="low")
+
+    assert created is False
+    assert same == first
+
+
+@pytest.mark.django_db
+def test_publish_inherits_the_effort_of_the_active_version_not_the_latest():
+    """An inactive draft does not decide the effort of the next version."""
+    Prompt.publish("job_normalization", "v1 $job", reasoning_effort="low")
+    Prompt.publish("job_normalization", "draft $job", reasoning_effort="max", is_active=False)
+
+    prompt, created = Prompt.publish("job_normalization", "v3 $job")
+
+    assert created is True
+    assert prompt.version == 3
+    assert prompt.reasoning_effort == "low"
+
+
 CATALOG_URL = reverse("ai_core:prompt-catalog")
 
 
@@ -232,14 +349,15 @@ def test_catalog_lists_every_catalog_key_in_order(admin_client):
     assert first["latest_version"] is None
     assert first["versions_count"] == 0
     assert first["active_published_at"] is None
+    assert first["reasoning_effort"] is None
 
 
 @pytest.mark.django_db
 def test_catalog_summarizes_versions_without_texts(admin_client):
     """The summary reports the active and latest versions and leaves out the texts."""
     Prompt.publish("job_normalization", "v1 $job")
-    Prompt.publish("job_normalization", "v2 $job")
-    Prompt.publish("job_normalization", "v3 $job", is_active=False)
+    Prompt.publish("job_normalization", "v2 $job", reasoning_effort="low")
+    Prompt.publish("job_normalization", "v3 $job", reasoning_effort="max", is_active=False)
 
     response = admin_client.get(CATALOG_URL)
 
@@ -248,6 +366,7 @@ def test_catalog_summarizes_versions_without_texts(admin_client):
     assert item["latest_version"] == 3
     assert item["versions_count"] == 3
     assert item["active_published_at"] is not None
+    assert item["reasoning_effort"] == "low"
     assert "prompt_detail" not in item
 
 

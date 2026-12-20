@@ -752,6 +752,28 @@ class TestOpenRouterTransport:
 
         assert json.loads(requests[0].content)["temperature"] == 0.7
 
+    @pytest.mark.parametrize("effort", Prompt.ReasoningEffort.values)
+    def test_prompt_reasoning_effort_is_sent(self, active_prompt, transport_client, effort):
+        """Each effort stored in the prompt reaches OpenRouter next to the provider settings."""
+        requests, replies = transport_client
+        Prompt.objects.filter(pk=active_prompt.pk).update(reasoning_effort=effort)
+        replies.append(httpx2.Response(200, json=make_success_response().model_dump()))
+
+        llm.run_prompt(active_prompt.prompt_description, {"name": "x"})
+
+        body = json.loads(requests[0].content)
+        assert body["reasoning"] == {"effort": effort}
+        assert body["provider"] == {"require_parameters": True}
+
+    def test_empty_reasoning_effort_sends_nothing(self, active_prompt, transport_client):
+        """Without an effort the model keeps its own default."""
+        requests, replies = transport_client
+        replies.append(httpx2.Response(200, json=make_success_response().model_dump()))
+
+        llm.run_prompt(active_prompt.prompt_description, {"name": "x"})
+
+        assert "reasoning" not in json.loads(requests[0].content)
+
     @pytest.mark.parametrize(
         "case",
         [

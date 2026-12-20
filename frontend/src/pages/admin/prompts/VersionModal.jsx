@@ -1,13 +1,17 @@
 import { Badge, Button, Group, Modal, Stack, Tabs, Text } from "@mantine/core";
 import DiffView from "./DiffView";
+import { reasoningLabel } from "./reasoningEffort";
 import { formatCharCount, formatDateTime } from "../format";
 import "./promptAdmin.css";
 
 // Read-only view of one version from the history, with its diff against the
 // active version and a button to restore it. Props: version (a prompt row or
-// null), activeText, onRestore(version), onClose.
-export default function VersionModal({ version, activeText, onRestore, onClose }) {
-  const sameAsActive = version ? version.prompt_detail === activeText : false;
+// null), activeText, activeEffort, onRestore(version), onClose.
+export default function VersionModal({ version, activeText, activeEffort, onRestore, onClose }) {
+  const effort = version?.reasoning_effort ?? "";
+  const sameAsActive = version
+    ? version.prompt_detail === activeText && effort === activeEffort
+    : false;
 
   return (
     <Modal
@@ -32,7 +36,8 @@ export default function VersionModal({ version, activeText, onRestore, onClose }
         <Stack gap="md">
           <Text size="sm" c="dimmed">
             Publicada em {formatDateTime(version.created_at)} ·{" "}
-            {formatCharCount(version.prompt_detail)}
+            {formatCharCount(version.prompt_detail)} · Raciocínio: {reasoningLabel(effort)}
+            {effort !== activeEffort && ` (na ativa: ${reasoningLabel(activeEffort)})`}
           </Text>
           <Tabs defaultValue={version.is_active ? "text" : "diff"} color="indigo">
             <Tabs.List>
@@ -57,7 +62,7 @@ export default function VersionModal({ version, activeText, onRestore, onClose }
                 color="indigo"
                 onClick={() => onRestore(version)}
                 disabled={sameAsActive}
-                title={sameAsActive ? "Mesmo texto da versão ativa" : undefined}
+                title={sameAsActive ? "Igual à versão ativa" : undefined}
               >
                 Restaurar como nova versão
               </Button>

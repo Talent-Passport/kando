@@ -79,13 +79,15 @@ item com `path`, `label`, `description`, `icon`, `Component` e, se precisar, `ch
 | `/admin/users` | UserList | Funil por etapa e lista de usuários, com busca e filtro |
 | `/admin/users/:userId` | UserDetail | Dados da conta e um cartão por fluxo (currículo + vaga) |
 | `/admin/users/:userId/:resumeId/:jobId?etapa=` | FlowDetail | Uma aba por etapa, do currículo à trilha, com o JSON completo |
-| `/admin/prompts` | PromptList | Lista dos prompts, com versão ativa e variáveis |
-| `/admin/prompts/:key` | PromptEditor | Edição, histórico, diff e restauração de versões |
+| `/admin/prompts` | PromptList | Lista dos prompts, com versão ativa, nível de raciocínio e variáveis |
+| `/admin/prompts/:key` | PromptEditor | Edição do texto e do nível de raciocínio, histórico, diff e restauração de versões |
 
 Na edição de prompts, cada publicação cria uma versão nova e a anterior fica no histórico.
-Restaurar uma versão antiga publica o texto dela como versão nova. A tela bloqueia a
-publicação quando falta uma variável que o código preenche (`utils/promptPlaceholders.js`
-segue as mesmas regras do `string.Template` do backend).
+Restaurar uma versão antiga publica o texto e o nível de raciocínio dela como versão nova.
+A tela bloqueia a publicação quando falta uma variável que o código preenche
+(`utils/promptPlaceholders.js` segue as mesmas regras do `string.Template` do backend). Os
+níveis de raciocínio e seus nomes ficam em `pages/admin/prompts/reasoningEffort.js`, com os
+mesmos valores de `Prompt.ReasoningEffort` no backend.
 
 Na seção de usuários, um fluxo é um par currículo + vaga. A API não tem esse registro:
 `pages/admin/users/candidateFlows.js` monta os fluxos juntando as listas de cada etapa, e

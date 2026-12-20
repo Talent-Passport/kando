@@ -1,17 +1,21 @@
 import { Alert, Button, Group, Modal, Stack, Text } from "@mantine/core";
 import DiffView from "./DiffView";
 import PlaceholderCheck from "./PlaceholderCheck";
+import { SLOW_REASONING_WARNING, isSlowReasoning, reasoningLabel } from "./reasoningEffort";
 
 // Confirmation before publishing a new active version, used both for an edit
-// and for restoring an old version. Shows the diff against the active text.
-// Props: opened, title, activeText, nextText, check (checkPlaceholders()
-// result for nextText), discardsDraft (warn that unsaved edits are lost),
-// publishing, error, onConfirm, onClose.
+// and for restoring an old version. Shows the diff against the active text and
+// the change of reasoning level. Props: opened, title, activeText, nextText,
+// activeEffort, nextEffort, check (checkPlaceholders() result for nextText),
+// discardsDraft (warn that unsaved edits are lost), publishing, error,
+// onConfirm, onClose.
 export default function PublishModal({
   opened,
   title,
   activeText,
   nextText,
+  activeEffort,
+  nextEffort,
   check,
   discardsDraft,
   publishing,
@@ -33,10 +37,23 @@ export default function PublishModal({
             As alterações não publicadas no editor serão descartadas.
           </Alert>
         )}
+        {isSlowReasoning(nextEffort) && (
+          <Alert color="orange" variant="light">
+            {SLOW_REASONING_WARNING}
+          </Alert>
+        )}
         <PlaceholderCheck check={check} />
+        <Text size="sm">
+          <Text span inherit fw={600}>
+            Raciocínio:
+          </Text>{" "}
+          {activeEffort === nextEffort
+            ? `${reasoningLabel(nextEffort)} (sem mudança)`
+            : `${reasoningLabel(activeEffort)} → ${reasoningLabel(nextEffort)}`}
+        </Text>
         <div>
           <Text size="sm" fw={600} mb={4}>
-            {activeText ? "Mudanças em relação à versão ativa" : "Texto da primeira versão"}
+            {activeText ? "Mudanças no texto" : "Texto da primeira versão"}
           </Text>
           <DiffView before={activeText} after={nextText} />
         </div>
