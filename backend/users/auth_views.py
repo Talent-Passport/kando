@@ -48,7 +48,8 @@ INVALID_GOOGLE_CREDENTIAL = "Não foi possível entrar com o Google. Tente novam
 GOOGLE_UNAVAILABLE = "O login com Google está indisponível no momento. Tente mais tarde."
 INVALID_RESET_LINK = "Este link é inválido ou expirou. Solicite um novo link."
 RESET_REQUEST_ACCEPTED = (
-    "Se for possível redefinir a senha dessa conta, você receberá um link por e-mail."
+    "Se o endereço informado estiver associado a uma conta, "
+    "você receberá um link para redefinir sua senha."
 )
 RESET_EMAIL_COOLDOWN_SECONDS = 60
 INVALID_VERIFICATION = (
