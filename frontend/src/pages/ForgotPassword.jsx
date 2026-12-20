@@ -12,7 +12,7 @@ import {
 } from "../utils/errors";
 
 const ACCEPTED_MESSAGE =
-  "Se for possível redefinir a senha dessa conta, você receberá um link por e-mail.";
+  "Se o endereço informado estiver associado a uma conta, você receberá um link para redefinir sua senha.";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -77,7 +77,12 @@ export default function ForgotPassword() {
           />
           {emailError && <p className="auth-flow__error">{emailError}</p>}
         </div>
-        {success && <p className="auth-flow__success" role="status">{success}</p>}
+        {success && (
+          <p className="auth-flow__success" role="status">
+            <strong>Confira seu e-mail</strong><br />
+            {success}
+          </p>
+        )}
         {error && <p className="auth-flow__error" role="alert">{error}</p>}
         {secondsRemaining > 0 && (
           <p className="auth-flow__hint">Tente novamente em {secondsRemaining}s.</p>
@@ -86,7 +91,7 @@ export default function ForgotPassword() {
           className="auth-flow__button"
           disabled={pending || secondsRemaining > 0}
         >
-          {pending ? "Solicitando…" : retryable ? "Tentar novamente" : "Solicitar link"}
+          {pending ? "Enviando…" : retryable ? "Tentar novamente" : "Enviar link"}
         </button>
       </form>
       <div className="auth-flow__links"><Link to="/login">Voltar para entrar</Link></div>

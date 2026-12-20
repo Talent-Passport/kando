@@ -22,8 +22,17 @@ def _address(value):
     return result
 
 
+def _html_alternative(message):
+    alternatives = getattr(message, "alternatives", ())
+    if not alternatives:
+        return None
+    if len(alternatives) != 1 or alternatives[0].mimetype != "text/html":
+        raise ValueError("Brevo supports one HTML alternative")
+    return alternatives[0].content
+
+
 class EmailBackend(BaseEmailBackend):
-    """Send the application's plain-text authentication emails over HTTPS."""
+    """Send plain-text emails and optional HTML alternatives over HTTPS."""
 
     def send_messages(self, email_messages):
         sent = 0
@@ -35,11 +44,10 @@ class EmailBackend(BaseEmailBackend):
                     raise ImproperlyConfigured("BREVO_API_KEY is required")
                 if (
                     message.attachments
-                    or getattr(message, "alternatives", ())
                     or message.extra_headers
                     or message.content_subtype != "plain"
                 ):
-                    raise ValueError("Brevo backend supports plain-text emails only")
+                    raise ValueError("Unsupported Brevo email format")
 
                 payload = {
                     "sender": _address(message.from_email),
@@ -47,6 +55,8 @@ class EmailBackend(BaseEmailBackend):
                     "subject": message.subject,
                     "textContent": message.body,
                 }
+                if html := _html_alternative(message):
+                    payload["htmlContent"] = html
                 for field in ("cc", "bcc"):
                     if addresses := getattr(message, field):
                         payload[field] = [_address(address) for address in addresses]

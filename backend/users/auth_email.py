@@ -7,8 +7,9 @@ from django.conf import settings
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
-from django.core.mail import EmailMessage
+from django.core.mail import EmailMultiAlternatives
 from django.core.validators import URLValidator
+from django.template.loader import render_to_string
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
@@ -55,13 +56,20 @@ def send_email_verification(user, frontend_url):
     token = email_verification_tokens.make_token(user)
     link = f"{frontend_url}/verify-email/{uid}/{token}"
     try:
-        EmailMessage(
-            subject="Confirme seu e-mail no Kando",
+        message = EmailMultiAlternatives(
+            subject="Confirme seu e-mail no Talent Passport",
             body="Para confirmar seu e-mail, abra o link e informe a senha que você escolheu "
             f"no cadastro:\n{link}\n\n"
-            "O link expira em uma hora. Se você não criou uma conta no Kando, "
-            "pode ignorar este e-mail.",
+            "O link expira em uma hora. Se você não criou uma conta no Talent Passport, "
+            "pode ignorar este e-mail.\n\nAté mais,\nEquipe Kando",
             to=[user.email],
-        ).send()
+        )
+        message.attach_alternative(
+            render_to_string(
+                "users/emails/email_verification.html", {"name": user.full_name, "link": link}
+            ),
+            "text/html",
+        )
+        message.send()
     except Exception as error:  # pylint: disable=broad-exception-caught
         logger.error("Email verification delivery failed (%s)", type(error).__name__)

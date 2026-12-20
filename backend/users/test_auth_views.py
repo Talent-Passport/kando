@@ -147,7 +147,9 @@ def test_reset_requests_use_identical_responses(api_client, user, user_factory, 
 def test_mail_failure_keeps_reset_response_generic(api_client, user, caplog):
     """A misconfigured email backend cannot expose the account in the HTTP response."""
     url = reverse("password-reset-request")
-    with patch("users.auth_views.EmailMessage.send", side_effect=ImproperlyConfigured(user.email)):
+    with patch(
+        "users.auth_views.EmailMultiAlternatives.send", side_effect=ImproperlyConfigured(user.email)
+    ):
         existing = api_client.post(url, {"email": user.email}, format="json")
     unknown = api_client.post(url, {"email": "unknown@example.invalid"}, format="json")
 

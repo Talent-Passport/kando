@@ -20,6 +20,8 @@ def brevo_settings(settings):
 @pytest.mark.django_db
 def test_reset_email_is_sent_through_brevo(api_client, user):
     """The actual reset flow sends a link, sender and recipient to Brevo."""
+    user.full_name = "Ana <script>"
+    user.save(update_fields=["full_name"])
     with patch(
         "config.brevo_email.requests.post", return_value=SimpleNamespace(status_code=201)
     ) as post:
@@ -34,7 +36,16 @@ def test_reset_email_is_sent_through_brevo(api_client, user):
     payload = post.call_args.kwargs["json"]
     assert payload["sender"] == {"name": "Kando", "email": "sender@example.invalid"}
     assert payload["to"] == [{"email": user.email}]
-    assert "https://kando.example.invalid/reset-password/" in payload["textContent"]
+    reset_link = next(
+        line for line in payload["textContent"].splitlines()
+        if line.startswith("https://kando.example.invalid/reset-password/")
+    )
+    assert reset_link in payload["htmlContent"]
+    assert "Redefinir minha senha" in payload["htmlContent"]
+    assert "Ana &lt;script&gt;" in payload["htmlContent"]
+    assert "Ana <script>" not in payload["htmlContent"]
+    assert "uma hora" in payload["textContent"]
+    assert "uma hora" in payload["htmlContent"]
 
 
 @pytest.mark.django_db
@@ -47,14 +58,24 @@ def test_signup_verification_uses_brevo(api_client):
             reverse("user-create"),
             {
                 "email": "signup@example.invalid",
-                "full_name": "Test Person",
+                "full_name": "Ana <script>",
                 "password": "Signup#Passw0rd987!",
             },
             format="json",
         )
 
     assert response.status_code == 201
-    assert "/verify-email/" in post.call_args.kwargs["json"]["textContent"]
+    payload = post.call_args.kwargs["json"]
+    link = next(
+        line for line in payload["textContent"].splitlines()
+        if line.startswith("https://kando.example.invalid/verify-email/")
+    )
+    assert link in payload["htmlContent"]
+    assert "Confirmar meu e-mail" in payload["htmlContent"]
+    assert "Ana &lt;script&gt;" in payload["htmlContent"]
+    assert "Ana <script>" not in payload["htmlContent"]
+    assert "uma hora" in payload["textContent"]
+    assert "uma hora" in payload["htmlContent"]
 
 
 def test_provider_failure_is_reported_without_response_content():
