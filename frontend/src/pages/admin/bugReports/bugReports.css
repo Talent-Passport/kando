@@ -1,0 +1,20 @@
+/* Titles and descriptions are typed by users and may contain long words or
+   links without spaces; let them wrap instead of widening the page. */
+.bug-report__wrap {
+  overflow-wrap: anywhere;
+}
+
+.bug-report__prose {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bug-report__screenshot {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  height: auto;
+  border: 1px solid var(--mantine-color-gray-3);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-gray-0);
+}

@@ -53,3 +53,19 @@ export const publishPrompt = (key, { text, reasoningEffort }) => {
     is_active: true,
   });
 };
+
+/**
+ * Every bug report, newest first. Needs staff plus the "view bug report"
+ * permission; anyone else gets a 403.
+ */
+export const getBugReports = () => {
+  return apiClient.get("/bug-reports/list/");
+};
+
+/**
+ * `{ url }`: a link to the report's private image, valid for 5 minutes.
+ * @param {string} reportId
+ */
+export const getBugReportScreenshot = (reportId) => {
+  return apiClient.get(`/bug-reports/${reportId}/screenshot/`);
+};

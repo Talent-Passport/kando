@@ -1,9 +1,11 @@
-import { ChatCenteredText, Users } from "@phosphor-icons/react";
+import { Bug, ChatCenteredText, Users } from "@phosphor-icons/react";
 import PromptList from "./prompts/PromptList";
 import PromptEditor from "./prompts/PromptEditor";
 import UserList from "./users/UserList";
 import UserDetail from "./users/UserDetail";
 import FlowDetail from "./users/FlowDetail";
+import BugReportList from "./bugReports/BugReportList";
+import BugReportDetail from "./bugReports/BugReportDetail";
 
 // Sections of the admin panel. AppRoutes builds the /admin/<path> routes,
 // AdminLayout the side menu, and AdminHome the cards from this list, so a new
@@ -33,5 +35,14 @@ export const adminSections = [
     icon: ChatCenteredText,
     Component: PromptList,
     children: [{ path: ":key", Component: PromptEditor }],
+  },
+  {
+    path: "bug-reports",
+    label: "Reportes de erro",
+    description:
+      "O que as pessoas enviaram pelo botão de reportar erro, com a imagem quando houver.",
+    icon: Bug,
+    Component: BugReportList,
+    children: [{ path: ":reportId", Component: BugReportDetail }],
   },
 ];
