@@ -47,6 +47,7 @@ urlpatterns = [
     path("api/", include("bug_reports.urls")),
     path("api/", include("jobs.urls")),
     path("api/", include("ai_core.urls")),
+    path("api/", include("analyses.urls")),
     path("api/", include("resumes.urls")),
     path("api/", include("matching.urls")),
     path("api/", include("assessments.urls")),

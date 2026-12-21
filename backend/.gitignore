@@ -16,6 +16,8 @@ media/
 !users/migrations/*.py
 !bug_reports/migrations/
 !bug_reports/migrations/*.py
+!analyses/migrations/
+!analyses/migrations/*.py
 
 # Environment variables
 .env
