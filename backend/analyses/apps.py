@@ -1,0 +1,10 @@
+"""Application configuration for admin analyses."""
+
+from django.apps import AppConfig
+
+
+class AnalysesConfig(AppConfig):
+    """Analysis catalog for the administration panel."""
+
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "analyses"

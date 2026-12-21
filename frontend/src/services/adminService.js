@@ -28,6 +28,21 @@ export const getUserRecords = async (userId) => {
   return { resumes, jobPostings, matches, assessments, passports, selfAssessments };
 };
 
+/** Lists analysis entries for the admin panel. */
+export const getAnalyses = () => {
+  return apiClient.get("/analyses/");
+};
+
+/** Adds an analysis entry. */
+export const createAnalysis = (analysis) => {
+  return apiClient.post("/analyses/", analysis);
+};
+
+/** Updates an existing analysis entry. */
+export const updateAnalysis = (id, analysis) => {
+  return apiClient.patch(`/analyses/${id}/`, analysis);
+};
+
 /** Summary of every prompt (name, variables, active version), without the texts. */
 export const getPromptCatalog = () => {
   return apiClient.get("/prompts/catalog/");
