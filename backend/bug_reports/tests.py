@@ -1,5 +1,7 @@
-"""Tests for bug report submission and staff-only screenshot access."""
+"""Tests for bug report submission and staff-only reading of reports and screenshots."""
 
+import uuid
+from datetime import timedelta
 from io import BytesIO
 from unittest.mock import Mock
 
@@ -9,6 +11,7 @@ from django.contrib.auth.models import Permission
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from django.utils import timezone
 from PIL import Image
 from rest_framework_simplejwt.tokens import AccessToken
 
@@ -224,3 +227,124 @@ def test_storage_signed_url_and_failures(settings, monkeypatch):
     request.side_effect = requests.Timeout()
     with pytest.raises(ScreenshotStorageError):
         storage.upload_screenshot("a.png", b"x", "image/png")
+
+
+def with_permission(user, codename):
+    """Grant a bug report permission and reload the user, dropping Django's permission cache."""
+    user.user_permissions.add(Permission.objects.get(codename=codename))
+    return type(user).objects.get(pk=user.pk)
+
+
+@pytest.fixture(name="report_reader")
+def report_reader_fixture(admin_user):
+    """Staff account allowed to read reports through the API."""
+    return with_permission(admin_user, "view_bugreport")
+
+
+@pytest.mark.django_db
+def test_report_endpoints_require_staff_with_bug_report_permission(
+    api_client, user, admin_user, monkeypatch
+):
+    """Only staff with the bug report permission get in, the same rule as the Django admin."""
+    monkeypatch.setattr("bug_reports.views.signed_screenshot_url", Mock(return_value="https://x"))
+    report = BugReport.objects.create(title="test", screenshot_key="random.png")
+    urls = [
+        reverse("bug-report-list"),
+        reverse("bug-report-screenshot", args=[report.pk]),
+    ]
+    for url in urls:
+        assert api_client.get(url).status_code == 401
+    for account in (user, admin_user, with_permission(user, "view_bugreport")):
+        api_client.force_authenticate(user=account)
+        for url in urls:
+            response = api_client.get(url)
+            assert response.status_code == 403
+            assert response.data["detail"] == (
+                "Sua conta precisa da permissão para ver reportes de erro."
+            )
+    superuser = type(admin_user).objects.create_superuser(
+        email="root@example.invalid", password="Test#Passw0rd!", full_name="Root"
+    )
+    changer = type(admin_user).objects.create_user(
+        email="changer@example.invalid",
+        password="Test#Passw0rd!",
+        full_name="Changer",
+        is_staff=True,
+    )
+    allowed = (
+        with_permission(admin_user, "view_bugreport"),
+        with_permission(changer, "change_bugreport"),
+        superuser,
+    )
+    for account in allowed:
+        api_client.force_authenticate(user=account)
+        for url in urls:
+            assert api_client.get(url).status_code == 200
+
+
+@pytest.mark.django_db
+def test_report_list_is_newest_first_without_storage_key(api_client, report_reader, user):
+    """The list shows who sent each report and hides where the image is stored."""
+    older = BugReport.objects.create(title="Older", description="Steps", screenshot_key="a.png")
+    newer = BugReport.objects.create(
+        title="Newer", contact_email="reply@example.com", reporter=user
+    )
+    BugReport.objects.filter(pk=older.pk).update(created_at=timezone.now() - timedelta(days=1))
+    api_client.force_authenticate(user=report_reader)
+    response = api_client.get(reverse("bug-report-list"))
+    assert response.status_code == 200
+    assert [row["id"] for row in response.data] == [str(newer.pk), str(older.pk)]
+    newest, oldest = response.data
+    basic_fields = {"id", "title", "description", "contact_email", "created_at"}
+    assert set(newest) == basic_fields | {"has_screenshot", "reporter"}
+    assert newest["reporter"] == {
+        "id": str(user.pk),
+        "full_name": user.full_name,
+        "email": user.email,
+    }
+    assert (newest["has_screenshot"], newest["contact_email"]) == (False, "reply@example.com")
+    assert (oldest["reporter"], oldest["has_screenshot"]) == (None, True)
+    assert "a.png" not in str(response.content)
+
+
+@pytest.mark.django_db
+def test_report_screenshot_returns_uncached_signed_link(api_client, report_reader, monkeypatch):
+    """The panel gets the same five-minute link as the Django admin, never cached."""
+    report = BugReport.objects.create(title="test", screenshot_key="random.png")
+    sign = Mock(return_value="https://example.invalid/private")
+    monkeypatch.setattr("bug_reports.views.signed_screenshot_url", sign)
+    api_client.force_authenticate(user=report_reader)
+    response = api_client.get(reverse("bug-report-screenshot", args=[report.pk]))
+    assert response.status_code == 200
+    assert response.data == {"url": "https://example.invalid/private"}
+    assert "no-store" in response["Cache-Control"]
+    sign.assert_called_once_with("random.png")
+
+
+@pytest.mark.django_db
+def test_report_screenshot_missing_image_or_report(api_client, report_reader, monkeypatch):
+    """A report without an image, or an unknown id, is a 404 that never reaches storage."""
+    sign = Mock()
+    monkeypatch.setattr("bug_reports.views.signed_screenshot_url", sign)
+    report = BugReport.objects.create(title="test")
+    api_client.force_authenticate(user=report_reader)
+    response = api_client.get(reverse("bug-report-screenshot", args=[report.pk]))
+    assert response.status_code == 404
+    assert response.data["detail"] == "Este reporte não tem imagem."
+    response = api_client.get(reverse("bug-report-screenshot", args=[uuid.uuid4()]))
+    assert response.status_code == 404
+    assert response.data["detail"] == "Reporte não encontrado."
+    sign.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_report_screenshot_storage_failure(api_client, report_reader, monkeypatch):
+    """A storage failure is a 503 with a message, not a server error."""
+    monkeypatch.setattr(
+        "bug_reports.views.signed_screenshot_url", Mock(side_effect=ScreenshotStorageError)
+    )
+    report = BugReport.objects.create(title="test", screenshot_key="random.png")
+    api_client.force_authenticate(user=report_reader)
+    response = api_client.get(reverse("bug-report-screenshot", args=[report.pk]))
+    assert response.status_code == 503
+    assert "detail" in response.data

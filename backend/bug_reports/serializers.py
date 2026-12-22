@@ -1,7 +1,10 @@
-"""Validation for reports and uploaded images."""
+"""Validation for submitted reports and images, and the admin panel's read view."""
 
+from django.contrib.auth import get_user_model
 from PIL import Image, UnidentifiedImageError
 from rest_framework import serializers
+
+from .models import BugReport
 
 MAX_SCREENSHOT_BYTES = 5 * 1024 * 1024
 IMAGE_FORMATS = {
@@ -41,3 +44,41 @@ class BugReportSerializer(serializers.Serializer):  # pylint: disable=abstract-m
             upload.seek(0)
         upload.verified_format = image_format
         return upload
+
+
+class BugReportReporterSerializer(serializers.ModelSerializer):
+    """The account that sent a report, as the admin panel shows it."""
+
+    class Meta:
+        model = get_user_model()
+        fields = ["id", "full_name", "email"]
+        read_only_fields = fields
+
+
+class AdminBugReportSerializer(serializers.ModelSerializer):
+    """Read-only report for the admin panel.
+
+    ``screenshot_key`` stays private: the panel only learns whether there is an
+    image and asks the screenshot endpoint for a short-lived link to it.
+    ``reporter`` is null for anonymous reports.
+    """
+
+    reporter = BugReportReporterSerializer(read_only=True)
+    has_screenshot = serializers.SerializerMethodField()
+
+    class Meta:
+        model = BugReport
+        fields = [
+            "id",
+            "title",
+            "description",
+            "contact_email",
+            "created_at",
+            "has_screenshot",
+            "reporter",
+        ]
+        read_only_fields = fields
+
+    def get_has_screenshot(self, obj):
+        """Return True when the report has an image in storage."""
+        return bool(obj.screenshot_key)
